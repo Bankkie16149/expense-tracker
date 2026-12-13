@@ -148,6 +148,40 @@ body.dark-mode .forecast-btn:hover { background: var(--bg-hover); box-shadow: no
 
 html {
     scroll-behavior: smooth;
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+/* Fluid Root Scaling for consistent sizing across Display Scaling (Windows 125%/150%, Mac, Mobile) */
+@media (max-width: 1536px) {
+    html {
+        font-size: 15px;
+    }
+}
+
+@media (max-width: 1366px) {
+    html {
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 1180px) {
+    html {
+        font-size: 13.5px;
+    }
+}
+
+@media (max-width: 768px) {
+    html {
+        font-size: 14.5px;
+    }
+}
+
+@media (max-width: 390px) {
+    html {
+        font-size: 14px;
+    }
 }
 
 /* Custom Ultra Smooth Scrollbar */
@@ -174,13 +208,12 @@ html {
     }
     100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: none;
     }
 }
 
 .ultra-smooth-entry {
-    animation: pageFadeInUp 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-    will-change: transform, opacity;
+    animation: pageFadeInUp 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html, body {
@@ -226,7 +259,7 @@ textarea {
 .main-content {
     flex: 1;
     min-width: 0 !important;
-    max-width: 100%;
+    max-width: calc(100% - var(--sidebar-width));
     width: 100%;
     box-sizing: border-box;
     overflow-x: hidden;
@@ -476,10 +509,48 @@ select.form-control {
 .mt-4 { margin-top: 1rem; }
 .mb-4 { margin-bottom: 1rem; }
 
+/* Responsive - Medium Desktop / Laptop (Windows 125% - 150% Display Scaling) */
+@media (max-width: 1440px) and (min-width: 1025px) {
+    :root {
+        --sidebar-width: 230px;
+    }
+    .sidebar {
+        padding: 1.5rem 1.15rem;
+    }
+    .sidebar-logo {
+        margin-bottom: 2rem;
+    }
+    .main-content {
+        padding: 1.5rem;
+    }
+    .card {
+        padding: 1.4rem 1.5rem;
+        border-radius: 20px;
+    }
+    .stats-grid {
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 1.15rem;
+    }
+}
+
+@media (max-width: 1200px) and (min-width: 1025px) {
+    :root {
+        --sidebar-width: 215px;
+    }
+    .main-content {
+        padding: 1.25rem;
+    }
+    .main-grid {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+        gap: 1.15rem;
+    }
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
     .main-content {
         margin-left: 0;
+        max-width: 100%;
         padding: 1.5rem;
     }
     .card {

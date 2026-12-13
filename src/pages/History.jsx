@@ -318,6 +318,8 @@ const History = () => {
                 type="date" 
                 className="form-control" 
                 value={filterDate}
+                data-empty={!filterDate ? 'true' : 'false'}
+                data-placeholder={language === 'th' ? 'เลือกวันที่' : 'Select date'}
                 onChange={(e) => {
                   setFilterDate(e.target.value);
                   if (e.target.value) {

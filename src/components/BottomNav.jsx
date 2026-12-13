@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { 
   LayoutDashboard, 
@@ -21,7 +21,44 @@ const BottomNav = ({ onMenuClick }) => {
   const location = useLocation();
   const [showProModal, setShowProModal] = useState(false);
   const [showToolsSheet, setShowToolsSheet] = useState(false);
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('user') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [profilePic, setProfilePic] = useState(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem('user') || '{}');
+      return u?.profilePic || (u?.id ? localStorage.getItem(`profilePic_${u.id}`) : null) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    const syncUserAvatar = () => {
+      try {
+        const u = JSON.parse(localStorage.getItem('user') || '{}');
+        setUser(u);
+        const pic = u?.profilePic || (u?.id ? localStorage.getItem(`profilePic_${u.id}`) : null) || null;
+        setProfilePic(pic);
+        setAvatarError(false);
+      } catch {
+        setProfilePic(null);
+      }
+    };
+    syncUserAvatar();
+    window.addEventListener('userUpdated', syncUserAvatar);
+    window.addEventListener('storage', syncUserAvatar);
+    return () => {
+      window.removeEventListener('userUpdated', syncUserAvatar);
+      window.removeEventListener('storage', syncUserAvatar);
+    };
+  }, []);
+
   const isAdmin = Boolean(user?.isAdmin);
   const isPro = Boolean(user?.isPro);
   const isProOrAdmin = isPro || isAdmin;
@@ -126,7 +163,16 @@ const BottomNav = ({ onMenuClick }) => {
           onClick={() => setShowToolsSheet(false)}
         >
           <div className="bottom-nav-icon">
-            <User size={20} />
+            {profilePic && !avatarError ? (
+              <img
+                src={profilePic}
+                alt={user?.name || 'Profile'}
+                className="bottom-nav-avatar"
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              <User size={20} />
+            )}
           </div>
           <span className="bottom-nav-label">{language === 'th' ? 'โปรไฟล์' : 'Profile'}</span>
         </NavLink>

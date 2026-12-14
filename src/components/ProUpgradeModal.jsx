@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import QRCode from 'react-qr-code';
 import generatePayload from 'promptpay-qr';
-import { X, UploadCloud, CheckCircle, Loader2 } from 'lucide-react';
+import { X, UploadCloud, CheckCircle, Loader2, TrainFront, Calculator, PiggyBank, Sparkles } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { fetchWithAuth } from '../utils/api';
 import Swal from 'sweetalert2';
@@ -107,26 +107,65 @@ const ProUpgradeModal = ({ isOpen, onClose, onSuccess }) => {
             
             {showFeatures ? (
               <div style={{ padding: '1rem 0' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'left', marginBottom: '2rem' }}>
-                  <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                    <div style={{ fontSize: '1.5rem' }}>🇹</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', textAlign: 'left', marginBottom: '1.75rem' }}>
+                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0, 168, 232, 0.12)', color: 'var(--primary-main)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <TrainFront size={19} />
+                    </div>
                     <div>
-                      <strong style={{ display: 'block', color: 'var(--text-main)', marginBottom: '0.25rem' }}>คำนวณราคาไทยช่วยไทย</strong>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.4' }}>คำนวณและหักยอด 60/40 อัตโนมัติเมื่อเพิ่มรายจ่าย (รัฐออก 60% สูงสุด 200 บ.)</span>
+                      <strong style={{ display: 'block', color: 'var(--text-main)', marginBottom: '0.2rem' }}>
+                        {language === 'th' ? 'คำนวณค่ารถไฟฟ้า BTS / MRT อัตโนมัติ' : 'Auto BTS / MRT Transit Fare Calculator'}
+                      </strong>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.45' }}>
+                        {language === 'th'
+                          ? 'เลือกสายและสถานีต้นทาง–ปลายทางได้ครบทุกสาย รองรับการเปลี่ยนสายอัตโนมัติ (ทั้ง 14 จุดเชื่อมต่อ) พร้อมคำนวณค่าโดยสารและเติมรายละเอียดให้ทันที'
+                          : 'Pick origin and destination across all BTS & MRT lines with automatic transfer routing and instant fare calculation.'}
+                      </span>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                    <div style={{ fontSize: '1.5rem' }}></div>
+                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0, 168, 232, 0.12)', color: 'var(--primary-main)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Calculator size={19} />
+                    </div>
                     <div>
-                      <strong style={{ display: 'block', color: 'var(--text-main)', marginBottom: '0.25rem' }}>เป้าหมายการออม</strong>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.4' }}>ตั้งเป้าหมายและบันทึกเงินออมแยกส่วนได้อย่างอิสระ</span>
+                      <strong style={{ display: 'block', color: 'var(--text-main)', marginBottom: '0.2rem' }}>
+                        {language === 'th' ? 'คำนวณราคาไทยช่วยไทย' : 'Thai Chuy Thai Co-Pay Calculator'}
+                      </strong>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.45' }}>
+                        {language === 'th'
+                          ? 'คำนวณและหักยอด 60/40 อัตโนมัติเมื่อเพิ่มรายจ่าย (รัฐออก 60% สูงสุด 200 บ.)'
+                          : 'Automatically calculate and split 60/40 co-pay expenses (up to 200 THB/day).'}
+                      </span>
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
-                    <div style={{ fontSize: '1.5rem' }}></div>
+                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0, 168, 232, 0.12)', color: 'var(--primary-main)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <PiggyBank size={19} />
+                    </div>
                     <div>
-                      <strong style={{ display: 'block', color: 'var(--text-main)', marginBottom: '0.25rem' }}>สถานะพิเศษ</strong>
-                      <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.4' }}>รับแบดจ์ PRO ประจำโปรไฟล์และธีมสีพิเศษ พร้อมใช้งานแบบไม่มีโฆษณา</span>
+                      <strong style={{ display: 'block', color: 'var(--text-main)', marginBottom: '0.2rem' }}>
+                        {language === 'th' ? 'เป้าหมายการออม' : 'Savings Goals'}
+                      </strong>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.45' }}>
+                        {language === 'th'
+                          ? 'ตั้งเป้าหมายและบันทึกเงินออมแยกส่วนได้อย่างอิสระ'
+                          : 'Create and track personal savings goals separately.'}
+                      </span>
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0, 168, 232, 0.12)', color: 'var(--primary-main)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Sparkles size={19} />
+                    </div>
+                    <div>
+                      <strong style={{ display: 'block', color: 'var(--text-main)', marginBottom: '0.2rem' }}>
+                        {language === 'th' ? 'สถานะพิเศษ' : 'Premium Experience'}
+                      </strong>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: '1.45' }}>
+                        {language === 'th'
+                          ? 'รับแบดจ์ PRO ประจำโปรไฟล์และธีมสีพิเศษ พร้อมใช้งานแบบไม่มีโฆษณา'
+                          : 'Get a PRO profile badge, custom themes, and an ad-free experience.'}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -139,7 +178,7 @@ const ProUpgradeModal = ({ isOpen, onClose, onSuccess }) => {
                 <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem', textAlign: 'center', lineHeight: '1.6', padding : '10px' }}>
                 {language === 'th' 
                   ? 'สามารถอัพเกรดฟีเจอร์ใหม่ๆ ได้แล้วที่นี่ เพียงจ่ายเพิ่ม 199 บาท ผ่าน QR code ด้านล่างนี้' 
-                  : 'Upgrade to get new features here! Just pay 10 THB via the QR code below.'}
+                  : 'Upgrade to unlock all PRO features! Pay 199 THB via the QR code below.'}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '1.5rem' }}>

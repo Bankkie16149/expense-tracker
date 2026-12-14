@@ -175,6 +175,7 @@ const AddTransaction = () => {
 
   const isCoffeeCategory = isExpense && (category === 'ค่ากาแฟ' || category.toLowerCase() === 'coffee');
   const isTransitCategory = isExpense && coPaySettings.transitEnabled && category === 'ค่ารถไฟฟ้า';
+  const isTransitLocked = isTransitCategory && isPro;
 
   const allTransitLines = Object.values(transitNetwork.lines || TRANSIT_LINES).flat();
   const fromTransitLine = allTransitLines.find(l => l.id === transitFromLineId) || null;
@@ -297,8 +298,18 @@ const AddTransaction = () => {
 
   const handleSave = async (e) => {
     e.preventDefault();
+
+    if (isTransitLocked && !transitRouteResult) {
+      Swal.fire({
+        icon: 'warning',
+        title: language === 'th' ? 'กรุณาเลือกสถานีรถไฟฟ้า' : 'Select Transit Stations',
+        text: language === 'th' ? 'กรุณาเลือกสายและสถานีต้นทาง–ปลายทาง เพื่อคำนวณค่าโดยสารอัตโนมัติ' : 'Please select origin and destination stations to calculate the fare automatically.',
+        confirmButtonColor: 'var(--primary-main)'
+      });
+      return;
+    }
     
-    const amountInput = amount;
+    const amountInput = isTransitLocked && transitRouteResult ? String(transitRouteResult.totalFare) : amount;
     const dateInput = document.querySelector('input[type="date"]').value;
     const categoryInput = category;
     const descriptionInput = description.trim();
@@ -348,7 +359,16 @@ const AddTransaction = () => {
       categoryName: isExpense ? categoryInput : 'Income',
       type: isExpense ? 'expense' : 'income',
       amount: parsedAmount,
-      date: dateInput
+      date: dateInput,
+      ...(isTransitLocked && transitRouteResult ? {
+        transitMeta: {
+          fromLineId: transitFromLineId,
+          fromCode: transitFromCode,
+          toLineId: transitToLineId,
+          toCode: transitToCode
+        },
+        isCoPayMode: Boolean(isCoPayMode && coPaySettings.coPayEnabled)
+      } : {})
     };
 
     try {
@@ -427,10 +447,17 @@ const AddTransaction = () => {
                   inputMode="decimal"
                   className="amount-input" 
                   placeholder="0.00" 
-                  autoFocus 
-                  style={{ color: isExpense ? 'var(--danger)' : 'var(--success)', borderColor: amountError ? 'red' : undefined }}
+                  autoFocus={!isTransitLocked}
+                  readOnly={isTransitLocked}
+                  style={{
+                    color: isExpense ? 'var(--danger)' : 'var(--success)',
+                    borderColor: amountError ? 'red' : undefined,
+                    cursor: isTransitLocked ? 'not-allowed' : 'text',
+                    opacity: isTransitLocked ? 0.85 : 1
+                  }}
                   value={amount}
                   onChange={(e) => {
+                    if (isTransitLocked) return;
                     const val = e.target.value;
                     if (val === '' || /^\d*\.?\d*$/.test(val)) {
                       setAmount(val);
@@ -441,6 +468,12 @@ const AddTransaction = () => {
                   }}
                 />
               </div>
+              {isTransitLocked && (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.4rem' }}>
+                  <Lock size={12} />
+                  <span>{language === 'th' ? 'คำนวณยอดอัตโนมัติตามสถานีรถไฟฟ้า (ไม่สามารถแก้ไขเองได้)' : 'Auto-calculated from selected stations (locked)'}</span>
+                </div>
+              )}
               {amountError && (
                 <div style={{ color: 'red', fontSize: '0.85rem', marginTop: '0.5rem', textAlign: 'center' }}>
                   {language === 'th' ? 'ต้องการตัวเลขเท่านั้น' : 'Numbers only'}
@@ -599,6 +632,9 @@ const AddTransaction = () => {
                       setTransitFromCode('');
                       setTransitToLineId('');
                       setTransitToCode('');
+                    } else if (isPro && coPaySettings.transitEnabled) {
+                      setAmount('');
+                      setDescription('');
                     }
                   }}
                 >
@@ -968,12 +1004,25 @@ const AddTransaction = () => {
             )}
 
             <div className="form-group">
-              <label className="form-label">{t('description')}</label>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+                <label className="form-label" style={{ marginBottom: 0 }}>{t('description')}</label>
+                {isTransitLocked && (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    <Lock size={11} />
+                    {language === 'th' ? 'สร้างอัตโนมัติ (แก้ไขไม่ได้)' : 'Auto-generated (locked)'}
+                  </span>
+                )}
+              </div>
               <textarea 
                 className="form-control" 
                 rows="3" 
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                readOnly={isTransitLocked}
+                style={isTransitLocked ? { backgroundColor: 'var(--bg-body)', cursor: 'not-allowed', color: 'var(--text-muted)' } : {}}
+                onChange={(e) => {
+                  if (isTransitLocked) return;
+                  setDescription(e.target.value);
+                }}
                 placeholder={isExpense ? t('descriptionPlaceholderExpense') : t('descriptionPlaceholderIncome')}
               ></textarea>
             </div>

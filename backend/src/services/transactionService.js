@@ -1,5 +1,6 @@
 const transactionRepository = require('../repositories/transactionRepository');
 const prisma = require('../db/prisma');
+const transitService = require('./transitService');
 
 const transactionService = {
   async getTransactions(filters) {
@@ -35,10 +36,29 @@ const transactionService = {
 
     if (!category) throw new Error("Category not found");
 
+    let finalTitle = data.title;
+    let finalAmount = parseFloat(data.amount);
+
+    // Authoritative server-side recalculation for locked BTS/MRT transit expenses
+    if (data.categoryName === 'ค่ารถไฟฟ้า' && data.transitMeta && data.transitMeta.fromLineId && data.transitMeta.fromCode && data.transitMeta.toLineId && data.transitMeta.toCode) {
+      const official = await transitService.calculateOfficialRoute(data.transitMeta);
+      finalAmount = official.totalFare;
+      finalTitle = official.title;
+      if (data.isCoPayMode) {
+        const coPayRow = await prisma.systemSetting.findUnique({ where: { key: 'coPayEnabled' } }).catch(() => null);
+        const coPayEnabled = coPayRow ? coPayRow.value === 'true' : true;
+        if (coPayEnabled) {
+          const govPays = Math.min(finalAmount * 0.6, 200);
+          finalAmount = finalAmount - govPays;
+          finalTitle = `${finalTitle} (ไทยช่วยไทย)`;
+        }
+      }
+    }
+
     return await transactionRepository.create({
-      title: data.title,
+      title: finalTitle,
       subtitle: data.subtitle || category.name,
-      amount: parseFloat(data.amount),
+      amount: finalAmount,
       date: data.date ? new Date(data.date) : new Date(),
       userId: userId,
       categoryId: category.id

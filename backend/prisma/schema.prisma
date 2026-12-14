@@ -177,3 +177,17 @@ model TransitFareRule {
 
   @@unique([fareType, stops])
 }
+
+model TransitInterchange {
+  id              Int      @id @default(autoincrement())
+  fromLineId      String
+  fromStationCode String
+  toLineId        String
+  toStationCode   String
+  transferType    String   // "same_system" or "cross_system"
+  walkingNote     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([fromLineId, fromStationCode, toLineId, toStationCode])
+}

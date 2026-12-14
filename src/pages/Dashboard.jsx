@@ -347,7 +347,7 @@ const Dashboard = () => {
           <input 
             type="date" 
             className="form-control" 
-            style={{ width: 'auto' }}
+            style={{ width: 'auto', minWidth: '150px' }}
             value={filterDate}
             data-empty={!filterDate ? 'true' : 'false'}
             data-placeholder={language === 'th' ? 'เลือกวันที่' : 'Select date'}
@@ -361,7 +361,7 @@ const Dashboard = () => {
           />
           <select 
             className="form-control" 
-            style={{ width: 'auto' }}
+            style={{ width: 'auto', minWidth: '130px' }}
             value={filterMonth}
             onChange={(e) => {
               setFilterMonth(e.target.value);

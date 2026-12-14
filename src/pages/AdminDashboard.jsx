@@ -79,10 +79,14 @@ const AdminDashboard = () => {
       const res = await fetchWithAuth('/api/system-settings');
       if (res.ok) {
         const data = await res.json();
-        const enabled = data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : true;
-        const warning = data.coPayWarningText || '';
-        const transit = data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : true;
-        const fareMode = data.transitFareMode === 'separate' ? 'separate' : 'combined';
+        let cached = {};
+        try { cached = JSON.parse(localStorage.getItem('fintrack_system_settings') || '{}'); } catch {}
+        const enabled = data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : (cached.coPayEnabled !== undefined ? Boolean(cached.coPayEnabled) : true);
+        const warning = data.coPayWarningText !== undefined ? (data.coPayWarningText || '') : (cached.coPayWarningText || '');
+        const transit = data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : (cached.transitEnabled !== undefined ? Boolean(cached.transitEnabled) : true);
+        const fareMode = data.transitFareMode !== undefined
+          ? (data.transitFareMode === 'separate' ? 'separate' : 'combined')
+          : (cached.transitFareMode === 'separate' ? 'separate' : 'combined');
         setCoPayEnabled(enabled);
         setCoPayWarningText(warning);
         setTransitEnabled(transit);
@@ -110,19 +114,21 @@ const AdminDashboard = () => {
       });
       if (!res.ok) throw new Error('Failed to save settings');
       const data = await res.json();
+      const savedTransitEnabled = data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : payload.transitEnabled;
+      const savedFareMode = data.transitFareMode !== undefined ? data.transitFareMode : payload.transitFareMode;
       localStorage.setItem('fintrack_system_settings', JSON.stringify({
-        coPayEnabled: data.coPayEnabled,
-        coPayWarningText: data.coPayWarningText,
-        transitEnabled: data.transitEnabled,
-        transitFareMode: data.transitFareMode || 'combined'
+        coPayEnabled: data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : payload.coPayEnabled,
+        coPayWarningText: data.coPayWarningText !== undefined ? data.coPayWarningText : payload.coPayWarningText,
+        transitEnabled: savedTransitEnabled,
+        transitFareMode: savedFareMode
       }));
       window.dispatchEvent(new Event('systemSettingsUpdated'));
       Swal.fire({
         icon: 'success',
         title: language === 'th' ? 'บันทึกการตั้งค่าสำเร็จ' : 'Settings Saved',
         text: language === 'th'
-          ? `ไทยช่วยไทย: ${data.coPayEnabled ? 'เปิด' : 'ปิด'} | ค่ารถไฟฟ้า: ${data.transitEnabled ? (data.transitFareMode === 'separate' ? 'เปิด (แยก BTS/MRT)' : 'เปิด (คิดรวมตัน ฿45)') : 'ปิด'}`
-          : `Co-Pay: ${data.coPayEnabled ? 'On' : 'Off'} | Transit: ${data.transitEnabled ? data.transitFareMode : 'Off'}`,
+          ? `ไทยช่วยไทย: ${payload.coPayEnabled ? 'เปิด' : 'ปิด'} | ค่ารถไฟฟ้า: ${savedTransitEnabled ? (savedFareMode === 'separate' ? 'เปิด (แยก BTS/MRT)' : 'เปิด (คิดรวมตัน ฿45)') : 'ปิด'}`
+          : `Co-Pay: ${payload.coPayEnabled ? 'On' : 'Off'} | Transit: ${savedTransitEnabled ? savedFareMode : 'Off'}`,
         confirmButtonColor: 'var(--primary-main)'
       });
       setShowCoPayPanel(false);

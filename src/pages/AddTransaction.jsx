@@ -104,11 +104,15 @@ const AddTransaction = () => {
         .then(res => res.ok ? res.json() : null)
         .then(data => {
           if (data) {
+            let cached = {};
+            try { cached = JSON.parse(localStorage.getItem('fintrack_system_settings') || '{}'); } catch {}
             const next = {
-              coPayEnabled: data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : true,
-              coPayWarningText: data.coPayWarningText || '',
-              transitEnabled: data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : true,
-              transitFareMode: data.transitFareMode === 'separate' ? 'separate' : 'combined'
+              coPayEnabled: data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : (cached.coPayEnabled !== undefined ? Boolean(cached.coPayEnabled) : true),
+              coPayWarningText: data.coPayWarningText !== undefined ? (data.coPayWarningText || '') : (cached.coPayWarningText || ''),
+              transitEnabled: data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : (cached.transitEnabled !== undefined ? Boolean(cached.transitEnabled) : true),
+              transitFareMode: data.transitFareMode !== undefined
+                ? (data.transitFareMode === 'separate' ? 'separate' : 'combined')
+                : (cached.transitFareMode === 'separate' ? 'separate' : 'combined')
             };
             setCoPaySettings(next);
             localStorage.setItem('fintrack_system_settings', JSON.stringify(next));

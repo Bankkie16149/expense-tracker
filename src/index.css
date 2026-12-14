@@ -1967,30 +1967,221 @@ body.dark-mode .bottom-sheet-item.active {
   }
 }
 
-/* Modal & Utility Styles */
+/* Modal & Utility Styles (Fully Responsive Across All Devices) */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.6);
+  background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   z-index: 999;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px)) 0.75rem max(0.75rem, env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
 }
 
 .modal-content {
   background: var(--bg-card);
-  padding: 2.5rem 2rem;
+  padding: 1.75rem 1.5rem;
   border-radius: var(--radius-lg);
   width: 100%;
-  max-width: 420px;
-  max-height: 90vh;
+  max-width: min(440px, calc(100vw - 1.5rem));
+  max-height: 90dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   position: relative;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn 0.25s ease-out;
+}
+
+/* Admin Edit/Create User Modal */
+.admin-user-modal {
+  max-width: min(520px, calc(100vw - 1.5rem)) !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-user-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.admin-user-modal-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.admin-user-modal-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-main);
+}
+
+.admin-user-modal-body {
+  padding: 1.25rem 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-user-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.85rem;
+}
+
+.admin-user-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.admin-user-field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.admin-color-picker-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-sizing: border-box;
+}
+
+.admin-color-swatch {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.admin-color-code {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.admin-logo-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+  background: var(--bg-body);
+}
+
+.admin-logo-preview {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.admin-file-input {
+  width: 100%;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.admin-user-modal-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.admin-user-modal-footer button {
+  width: 100%;
+  justify-content: center;
+  min-height: 42px;
+}
+
+/* Global Responsive SweetAlert2 Popups */
+.swal2-popup {
+  width: min(440px, calc(100vw - 1.5rem)) !important;
+  max-width: calc(100vw - 1.5rem) !important;
+  border-radius: 18px !important;
+  box-sizing: border-box !important;
+  padding: 1.5rem 1.25rem !important;
+}
+
+.swal2-title {
+  font-size: 1.25rem !important;
+  line-height: 1.35 !important;
+}
+
+.swal2-html-container {
+  font-size: 0.92rem !important;
+  line-height: 1.5 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+@media (max-width: 640px) {
+  .modal-content {
+    padding: 1.25rem 1rem;
+    border-radius: 18px;
+  }
+  .admin-user-modal-header,
+  .admin-user-modal-body {
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+  }
+  .admin-user-form-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .swal2-popup {
+    padding: 1.25rem 1rem !important;
+  }
+  .swal2-actions {
+    width: 100% !important;
+    gap: 0.5rem !important;
+    flex-wrap: nowrap !important;
+  }
+  .swal2-actions button {
+    flex: 1 1 0 !important;
+    min-height: 40px !important;
+    margin: 0 !important;
+  }
 }
 
 .modal-close {

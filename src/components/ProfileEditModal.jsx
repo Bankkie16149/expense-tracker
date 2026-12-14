@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Camera } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { fetchWithAuth } from '../utils/api';
@@ -55,6 +56,7 @@ const ProfileEditModal = ({ user, setUser, onClose }) => {
               const data = await res.json();
               localStorage.setItem('user', JSON.stringify(data.user));
               setUser(data.user);
+              window.dispatchEvent(new Event('userUpdated'));
               Swal.fire({
                 icon: 'success',
                 title: language === 'th' ? 'อัปเดตโปรไฟล์แล้ว' : 'Profile Updated',
@@ -85,7 +87,7 @@ const ProfileEditModal = ({ user, setUser, onClose }) => {
   };
 
   const handleProfileClick = () => {
-    if (user?.isPro) {
+    if (user?.isPro || user?.isAdmin) {
       fileInputRef.current?.click();
     } else {
       Swal.fire({
@@ -125,6 +127,7 @@ const ProfileEditModal = ({ user, setUser, onClose }) => {
       } else if (res.ok) {
         localStorage.setItem('user', JSON.stringify(data.user));
         setUser(data.user);
+        window.dispatchEvent(new Event('userUpdated'));
         Swal.fire({
           icon: 'success',
           title: language === 'th' ? 'บันทึกข้อมูลเรียบร้อย' : 'Profile Saved',
@@ -151,21 +154,21 @@ const ProfileEditModal = ({ user, setUser, onClose }) => {
     }
   };
 
-  return (
-    <div className="modal-overlay" style={{ zIndex: 9999 }}>
-      <div className="modal-content" style={{ maxWidth: '400px', padding: '0', overflow: 'hidden' }}>
-        <div style={{ padding: '20px', borderBottom: '1px solid var(--border-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-main)' }}>
+  return createPortal(
+    <div className="modal-overlay" style={{ zIndex: 9999 }} onClick={onClose}>
+      <div className="modal-content" style={{ maxWidth: '420px', padding: '0', overflow: 'hidden' }} onClick={(e) => e.stopPropagation()}>
+        <div style={{ padding: '18px 20px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-main)' }}>
             {language === 'th' ? 'แก้ไขโปรไฟล์' : 'Edit Profile'}
           </h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
-            <X size={24} />
+          <button type="button" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: '4px' }}>
+            <X size={22} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
+        <form onSubmit={handleSubmit} style={{ padding: '20px' }}>
           
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '24px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '20px' }}>
             <div 
               className="avatar-circle" 
               onClick={handleProfileClick}
@@ -173,22 +176,22 @@ const ProfileEditModal = ({ user, setUser, onClose }) => {
                 width: '80px',
                 height: '80px',
                 fontSize: '2rem',
-                cursor: user?.isPro ? 'pointer' : 'default', 
-                backgroundImage: (user?.isPro && profilePic) ? `url(${profilePic})` : '', 
+                cursor: (user?.isPro || user?.isAdmin) ? 'pointer' : 'default', 
+                backgroundImage: ((user?.isPro || user?.isAdmin) && profilePic) ? `url(${profilePic})` : '', 
                 backgroundSize: 'cover', 
                 backgroundPosition: 'center', 
                 position: 'relative',
-                marginBottom: '12px'
+                marginBottom: '10px'
               }}
             >
-              {!(user?.isPro && profilePic) && (user?.name ? user.name.charAt(0).toUpperCase() : 'U')}
+              {!((user?.isPro || user?.isAdmin) && profilePic) && (user?.name ? user.name.charAt(0).toUpperCase() : 'U')}
               
-              {user?.isPro && (
+              {(user?.isPro || user?.isAdmin) && (
                 <div style={{
                   position: 'absolute',
                   bottom: '0',
                   right: '0',
-                  background: 'var(--primary)',
+                  background: 'var(--primary-main)',
                   borderRadius: '50%',
                   width: '24px',
                   height: '24px',
@@ -196,7 +199,7 @@ const ProfileEditModal = ({ user, setUser, onClose }) => {
                   alignItems: 'center',
                   justifyContent: 'center',
                   color: 'white',
-                  border: '2px solid var(--card-bg)'
+                  border: '2px solid var(--bg-card)'
                 }}>
                   <Camera size={14} />
                 </div>
@@ -273,7 +276,8 @@ const ProfileEditModal = ({ user, setUser, onClose }) => {
 
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

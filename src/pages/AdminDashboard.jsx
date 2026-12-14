@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { fetchWithAuth } from '../utils/api';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -38,6 +39,18 @@ const AdminDashboard = () => {
     }
   });
   const [savingSettings, setSavingSettings] = useState(false);
+  const [userModalMode, setUserModalMode] = useState(null); // 'edit' | 'create' | null
+  const [editingUserId, setEditingUserId] = useState(null);
+  const [userForm, setUserForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    isPro: false,
+    themeColor: '#0a2540',
+    customLogoUrl: '',
+    customAppName: ''
+  });
+  const [savingUserModal, setSavingUserModal] = useState(false);
   const { language } = useLanguage();
   const navigate = useNavigate();
 
@@ -190,96 +203,107 @@ const AdminDashboard = () => {
     }
   };
 
-  const handleEditUser = async (user) => {
-    const { value: formValues } = await Swal.fire({
-      title: language === 'th' ? 'แก้ไขผู้ใช้' : 'Edit User',
-      html: `
-        <div style="text-align: left; padding: 0 10px; overflow-x: hidden;">
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Name:</label>
-          <input id="swal-input1" class="swal2-input" value="${user.name || ''}" placeholder="Name" style="margin: 0 0 15px 0; width: 100%; box-sizing: border-box;">
-          
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Email:</label>
-          <input id="swal-input2" class="swal2-input" value="${user.email}" placeholder="Email" style="margin: 0 0 15px 0; width: 100%; box-sizing: border-box;">
-          
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Theme Color:</label>
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 15px;">
-            <input type="color" id="swal-color" value="${user.themeColor || '#0a2540'}" style="width: 50px; height: 50px; cursor: pointer; border: none; border-radius: 8px; padding: 0; background: none;">
-            <span style="font-size: 0.85rem; color: var(--text-muted);">Click to pick a color</span>
-          </div>
-
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Custom Logo:</label>
-          <input type="file" id="swal-logo" accept="image/*" style="width: 100%; box-sizing: border-box; box-sizing: border-box; padding: 8px; border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 10px; background: #f8fafc;">
-          ${user.customLogoUrl ? `<div style="margin-bottom: 15px;"><img src="${user.customLogoUrl}" style="max-width: 80px; max-height: 80px; border-radius: 8px; border: 1px solid var(--border);" alt="Custom Logo" /></div>` : '<div style="margin-bottom: 15px;"></div>'}
-
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Custom App Name:</label>
-          <input id="swal-appname" class="swal2-input" value="${user.customAppName || ''}" placeholder="Leave empty for FinTrack" style="margin: 0 0 20px 0; width: 100%; box-sizing: border-box;">
-
-          <label style="display:flex; align-items:center; cursor: pointer; padding: 12px; background: #f8fafc; border-radius: 12px; border: 1px solid var(--border);">
-            <label class="custom-toggle" style="margin-right: 12px; margin-bottom: 0;">
-              <input type="checkbox" id="swal-input3" ${user.isPro ? 'checked' : ''}>
-              <span class="custom-toggle-slider"></span>
-            </label>
-            <span style="font-weight: 500; color: var(--text-main);">Pro User Access</span>
-          </label>
-        </div>
-      `,
-      focusConfirm: false,
-      showCancelButton: true,
-      preConfirm: () => {
-        const name = document.getElementById('swal-input1').value;
-        const email = document.getElementById('swal-input2').value;
-        const isPro = document.getElementById('swal-input3').checked;
-        const themeColor = document.getElementById('swal-color').value;
-        const fileInput = document.getElementById('swal-logo');
-        const customAppName = document.getElementById('swal-appname').value;
-
-        if (!email) {
-          Swal.showValidationMessage('Email is required');
-          return false;
-        }
-
-        return new Promise((resolve) => {
-          if (fileInput && fileInput.files && fileInput.files.length > 0) {
-            const reader = new FileReader();
-            reader.onload = (e) => {
-              // Convert to canvas to resize if needed, but for now just read
-              resolve({ name, email, isPro, themeColor, customLogoUrl: e.target.result, customAppName });
-            };
-            reader.readAsDataURL(fileInput.files[0]);
-          } else {
-            resolve({ name, email, isPro, themeColor, customLogoUrl: user.customLogoUrl, customAppName });
-          }
-        });
-      }
+  const handleEditUser = (user) => {
+    setEditingUserId(user.id);
+    setUserForm({
+      name: user.name || '',
+      email: user.email || '',
+      password: '',
+      isPro: Boolean(user.isPro),
+      themeColor: user.themeColor || '#0a2540',
+      customLogoUrl: user.customLogoUrl || '',
+      customAppName: user.customAppName || ''
     });
+    setUserModalMode('edit');
+  };
 
-    if (formValues) {
-      try {
-        const res = await fetchWithAuth(`/api/admin/users/${user.id}`, {
+  const handleCreateUser = () => {
+    setEditingUserId(null);
+    setUserForm({
+      name: '',
+      email: '',
+      password: '',
+      isPro: false,
+      themeColor: '#0a2540',
+      customLogoUrl: '',
+      customAppName: ''
+    });
+    setUserModalMode('create');
+  };
+
+  const handleUserLogoChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setUserForm(prev => ({ ...prev, customLogoUrl: ev.target.result }));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSubmitUserModal = async (e) => {
+    e.preventDefault();
+    if (!userForm.email.trim()) {
+      Swal.fire('Warning', language === 'th' ? 'กรุณากรอกอีเมล' : 'Email is required', 'warning');
+      return;
+    }
+    if (userModalMode === 'create' && !userForm.password) {
+      Swal.fire('Warning', language === 'th' ? 'กรุณากรอกรหัสผ่าน' : 'Password is required', 'warning');
+      return;
+    }
+
+    setSavingUserModal(true);
+    try {
+      if (userModalMode === 'edit') {
+        const payload = {
+          name: userForm.name.trim(),
+          email: userForm.email.trim(),
+          isPro: Boolean(userForm.isPro),
+          themeColor: userForm.themeColor,
+          customLogoUrl: userForm.customLogoUrl || null,
+          customAppName: userForm.customAppName.trim()
+        };
+        const res = await fetchWithAuth(`/api/admin/users/${editingUserId}`, {
           method: 'PUT',
-          body: JSON.stringify(formValues)
+          body: JSON.stringify(payload)
         });
+        const data = await res.json();
         if (!res.ok) {
-          const data = await res.json();
           throw new Error(data.message || data.error || 'Failed to update user');
         }
-        
-        // If the admin edited themselves, update localStorage
         const currentUserStr = localStorage.getItem('user');
         if (currentUserStr) {
           const currentUser = JSON.parse(currentUserStr);
-          if (currentUser.id === user.id) {
-            const data = await res.json();
+          if (currentUser.id === editingUserId) {
             localStorage.setItem('user', JSON.stringify({ ...currentUser, ...data.user }));
             window.dispatchEvent(new Event('userUpdated'));
           }
         }
-        
-        Swal.fire('Saved!', 'User updated successfully.', 'success');
+        setUserModalMode(null);
+        Swal.fire(language === 'th' ? 'บันทึกสำเร็จ' : 'Saved!', language === 'th' ? 'อัปเดตข้อมูลผู้ใช้เรียบร้อยแล้ว' : 'User updated successfully.', 'success');
         loadUsers();
-      } catch (error) {
-        Swal.fire('Error', error.message || 'Failed to update user', 'error');
+      } else {
+        const res = await fetchWithAuth('/api/admin/users', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: userForm.name.trim(),
+            email: userForm.email.trim(),
+            password: userForm.password,
+            isPro: Boolean(userForm.isPro)
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || data.error || 'Failed to create user');
+        }
+        setUserModalMode(null);
+        Swal.fire(language === 'th' ? 'สร้างสำเร็จ' : 'Created!', language === 'th' ? 'สร้างบัญชีผู้ใช้ใหม่เรียบร้อยแล้ว' : 'User created successfully.', 'success');
+        loadUsers();
       }
+    } catch (error) {
+      Swal.fire('Error', error.message || 'Operation failed', 'error');
+    } finally {
+      setSavingUserModal(false);
     }
   };
 
@@ -291,62 +315,6 @@ const AdminDashboard = () => {
       showConfirmButton: false,
       showCloseButton: true
     });
-  };
-
-  const handleCreateUser = async () => {
-    const { value: formValues } = await Swal.fire({
-      title: language === 'th' ? 'สร้างผู้ใช้ใหม่' : 'Create User',
-      html: `
-        <div style="text-align: left; padding: 0 10px; overflow-x: hidden;">
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Name:</label>
-          <input id="swal-create1" class="swal2-input" placeholder="Enter full name" style="margin: 0 0 15px 0; width: 100%; box-sizing: border-box;">
-          
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Email (required):</label>
-          <input id="swal-create2" class="swal2-input" placeholder="Enter email address" style="margin: 0 0 15px 0; width: 100%; box-sizing: border-box;">
-          
-          <label style="display:block; margin-bottom: 8px; font-weight: 500; font-size: 0.95rem; color: var(--text-main);">Password (required):</label>
-          <input type="password" id="swal-create3" class="swal2-input" placeholder="Enter password" style="margin: 0 0 20px 0; width: 100%; box-sizing: border-box;">
-          
-          <label style="display:flex; align-items:center; cursor: pointer; padding: 12px; background: #f8fafc; border-radius: 12px; border: 1px solid var(--border);">
-            <label class="custom-toggle" style="margin-right: 12px; margin-bottom: 0;">
-              <input type="checkbox" id="swal-create4">
-              <span class="custom-toggle-slider"></span>
-            </label>
-            <span style="font-weight: 500; color: var(--text-main);">Pro User Access</span>
-          </label>
-        </div>
-      `,
-      focusConfirm: false,
-      showCancelButton: true,
-      preConfirm: () => {
-        const name = document.getElementById('swal-create1').value;
-        const email = document.getElementById('swal-create2').value;
-        const password = document.getElementById('swal-create3').value;
-        const isPro = document.getElementById('swal-create4').checked;
-        
-        if (!email || !password) {
-          Swal.showValidationMessage('Email and Password are required');
-        }
-        return { name, email, password, isPro };
-      }
-    });
-
-    if (formValues) {
-      try {
-        const res = await fetchWithAuth(`/api/admin/users`, {
-          method: 'POST',
-          body: JSON.stringify(formValues)
-        });
-        if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.message || data.error || 'Failed to create user');
-        }
-        Swal.fire('Created!', 'User created successfully.', 'success');
-        loadUsers();
-      } catch (error) {
-        Swal.fire('Error', error.message || 'Failed to create user', 'error');
-      }
-    }
   };
 
   return (
@@ -790,6 +758,184 @@ const AdminDashboard = () => {
         }
       `}} />
     </div>
+
+    {userModalMode && createPortal(
+      <div className="modal-overlay" style={{ zIndex: 9999 }} onClick={() => setUserModalMode(null)}>
+        <div className="modal-content admin-user-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="admin-user-modal-header">
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-main)' }}>
+                {userModalMode === 'edit'
+                  ? (language === 'th' ? 'แก้ไขข้อมูลผู้ใช้' : 'Edit User')
+                  : (language === 'th' ? 'สร้างผู้ใช้ใหม่' : 'Create User')}
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                {userModalMode === 'edit'
+                  ? (language === 'th' ? 'ปรับปรุงข้อมูลบัญชี ธีม และสิทธิ์การใช้งาน' : 'Update account info, branding, and access')
+                  : (language === 'th' ? 'กรอกข้อมูลเพื่อเพิ่มบัญชีผู้ใช้ใหม่ในระบบ' : 'Fill in details to add a new user account')}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="admin-user-modal-close"
+              onClick={() => setUserModalMode(null)}
+              aria-label="Close"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmitUserModal} className="admin-user-modal-body">
+            <div className="admin-user-form-grid">
+              <div className="admin-user-field">
+                <label>{language === 'th' ? 'ชื่อผู้ใช้' : 'Name'}</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={userForm.name}
+                  onChange={(e) => setUserForm(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder={language === 'th' ? 'กรอกชื่อ-นามสกุล' : 'Enter full name'}
+                />
+              </div>
+
+              <div className="admin-user-field">
+                <label>{language === 'th' ? 'อีเมล *' : 'Email *'}</label>
+                <input
+                  type="email"
+                  className="form-control"
+                  required
+                  value={userForm.email}
+                  onChange={(e) => setUserForm(prev => ({ ...prev, email: e.target.value }))}
+                  placeholder="name@example.com"
+                />
+              </div>
+            </div>
+
+            {userModalMode === 'create' && (
+              <div className="admin-user-field">
+                <label>{language === 'th' ? 'รหัสผ่าน *' : 'Password *'}</label>
+                <input
+                  type="password"
+                  className="form-control"
+                  required
+                  value={userForm.password}
+                  onChange={(e) => setUserForm(prev => ({ ...prev, password: e.target.value }))}
+                  placeholder={language === 'th' ? 'กำหนดรหัสผ่าน' : 'Enter password'}
+                />
+              </div>
+            )}
+
+            {userModalMode === 'edit' && (
+              <>
+                <div className="admin-user-form-grid">
+                  <div className="admin-user-field">
+                    <label>{language === 'th' ? 'ชื่อแอปแบบกำหนดเอง' : 'Custom App Name'}</label>
+                    <input
+                      type="text"
+                      className="form-control"
+                      value={userForm.customAppName}
+                      onChange={(e) => setUserForm(prev => ({ ...prev, customAppName: e.target.value }))}
+                      placeholder={language === 'th' ? 'เว้นว่างเพื่อใช้ FinTrack' : 'Leave empty for FinTrack'}
+                    />
+                  </div>
+
+                  <div className="admin-user-field">
+                    <label>{language === 'th' ? 'สีธีมหลัก (Theme Color)' : 'Theme Color'}</label>
+                    <div className="admin-color-picker-box">
+                      <input
+                        type="color"
+                        value={userForm.themeColor}
+                        onChange={(e) => setUserForm(prev => ({ ...prev, themeColor: e.target.value }))}
+                        className="admin-color-swatch"
+                      />
+                      <span className="admin-color-code">{userForm.themeColor.toUpperCase()}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="admin-user-field">
+                  <label>{language === 'th' ? 'โลโก้แบบกำหนดเอง (Custom Logo)' : 'Custom Logo'}</label>
+                  <div className="admin-logo-upload-row">
+                    {userForm.customLogoUrl && (
+                      <img
+                        src={userForm.customLogoUrl}
+                        alt="Custom Logo"
+                        className="admin-logo-preview"
+                      />
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUserLogoChange}
+                      className="admin-file-input"
+                    />
+                  </div>
+                </div>
+              </>
+            )}
+
+            <div
+              className="admin-copay-toggle-row"
+              onClick={() => setUserForm(prev => ({ ...prev, isPro: !prev.isPro }))}
+            >
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-main)' }}>
+                  {language === 'th' ? 'สิทธิ์สมาชิกระดับ PRO (Pro User Access)' : 'Pro User Access'}
+                </div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                  {language === 'th' ? 'ปลดล็อกฟีเจอร์รถไฟฟ้า ไทยช่วยไทย การออม และไม่มีโฆษณา' : 'Unlock transit calculator, Co-Pay, savings, and ad-free mode'}
+                </div>
+              </div>
+              <div
+                style={{
+                  width: '44px',
+                  height: '24px',
+                  borderRadius: '12px',
+                  background: userForm.isPro ? 'var(--primary-main)' : 'var(--text-muted)',
+                  position: 'relative',
+                  transition: 'background 0.25s ease',
+                  flexShrink: 0
+                }}
+              >
+                <div
+                  style={{
+                    width: '20px',
+                    height: '20px',
+                    borderRadius: '50%',
+                    background: '#fff',
+                    position: 'absolute',
+                    top: '2px',
+                    left: userForm.isPro ? '22px' : '2px',
+                    transition: 'left 0.25s ease',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="admin-user-modal-footer">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setUserModalMode(null)}
+              >
+                {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={savingUserModal}
+              >
+                {savingUserModal
+                  ? (language === 'th' ? 'กำลังบันทึก...' : 'Saving...')
+                  : (language === 'th' ? 'บันทึกข้อมูล' : 'Save Changes')}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>,
+      document.body
+    )}
     </Layout>
   );
 };

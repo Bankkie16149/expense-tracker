@@ -141,9 +141,10 @@ model TransitLine {
   nameTh     String
   nameEn     String
   shortTh    String
-  color      String
-  fareType   String           // "BTS", "MRT", "GOLD"
-  extraEdges Json?
+  color             String
+  fareType          String           // "BTS", "MRT", "GOLD"
+  minutesPerStation Float            @default(2.1)
+  extraEdges        Json?
   breakAfter Json?
   sortOrder  Int              @default(0)
   isActive   Boolean          @default(true)
@@ -185,6 +186,7 @@ model TransitInterchange {
   toLineId        String
   toStationCode   String
   transferType    String   // "same_system" or "cross_system"
+  transferMinutes Int      @default(7)
   walkingNote     String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt

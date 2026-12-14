@@ -13,11 +13,12 @@ const readLocalSettings = () => {
       return {
         coPayEnabled: parsed.coPayEnabled !== undefined ? Boolean(parsed.coPayEnabled) : true,
         coPayWarningText: parsed.coPayWarningText || '',
-        transitEnabled: parsed.transitEnabled !== undefined ? Boolean(parsed.transitEnabled) : true
+        transitEnabled: parsed.transitEnabled !== undefined ? Boolean(parsed.transitEnabled) : true,
+        transitFareMode: parsed.transitFareMode === 'separate' ? 'separate' : 'combined'
       };
     }
   } catch (e) {}
-  return { coPayEnabled: true, coPayWarningText: '', transitEnabled: true };
+  return { coPayEnabled: true, coPayWarningText: '', transitEnabled: true, transitFareMode: 'combined' };
 };
 
 const writeLocalSettings = (data) => {
@@ -43,7 +44,7 @@ exports.getSystemSettings = async (req, res) => {
     await ensureSettingsTable();
     const rows = await prisma.systemSetting.findMany({
       where: {
-        key: { in: ['coPayEnabled', 'coPayWarningText', 'transitEnabled'] }
+        key: { in: ['coPayEnabled', 'coPayWarningText', 'transitEnabled', 'transitFareMode'] }
       }
     });
     if (Array.isArray(rows) && rows.length > 0) {
@@ -52,7 +53,8 @@ exports.getSystemSettings = async (req, res) => {
       const settings = {
         coPayEnabled: map.coPayEnabled !== undefined ? map.coPayEnabled === 'true' : true,
         coPayWarningText: map.coPayWarningText || '',
-        transitEnabled: map.transitEnabled !== undefined ? map.transitEnabled === 'true' : true
+        transitEnabled: map.transitEnabled !== undefined ? map.transitEnabled === 'true' : true,
+        transitFareMode: map.transitFareMode === 'separate' ? 'separate' : 'combined'
       };
       writeLocalSettings(settings);
       return res.json(settings);
@@ -69,8 +71,13 @@ exports.updateSystemSettings = async (req, res) => {
     const coPayEnabled = req.body.coPayEnabled !== undefined ? Boolean(req.body.coPayEnabled) : current.coPayEnabled;
     const coPayWarningText = typeof req.body.coPayWarningText === 'string' ? req.body.coPayWarningText.trim() : current.coPayWarningText;
     const transitEnabled = req.body.transitEnabled !== undefined ? Boolean(req.body.transitEnabled) : current.transitEnabled;
+    const transitFareMode = req.body.transitFareMode === 'separate'
+      ? 'separate'
+      : req.body.transitFareMode === 'combined'
+        ? 'combined'
+        : current.transitFareMode;
 
-    const settings = { coPayEnabled, coPayWarningText, transitEnabled };
+    const settings = { coPayEnabled, coPayWarningText, transitEnabled, transitFareMode };
     writeLocalSettings(settings);
 
     try {
@@ -89,6 +96,11 @@ exports.updateSystemSettings = async (req, res) => {
         where: { key: 'transitEnabled' },
         update: { value: String(transitEnabled) },
         create: { key: 'transitEnabled', value: String(transitEnabled) }
+      });
+      await prisma.systemSetting.upsert({
+        where: { key: 'transitFareMode' },
+        update: { value: transitFareMode },
+        create: { key: 'transitFareMode', value: transitFareMode }
       });
     } catch (dbErr) {
       console.error('DB settings write fallback:', dbErr.message);

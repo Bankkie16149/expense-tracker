@@ -9,6 +9,7 @@ const TRANSIT_SEED_LINES = [
     shortTh: 'สายสีเขียวอ่อน',
     color: '#79B729',
     fareType: 'BTS',
+    minutesPerStation: 2.1,
     sortOrder: 1,
     stations: [
       { code: 'N24', name: 'คูคต' },
@@ -68,6 +69,7 @@ const TRANSIT_SEED_LINES = [
     shortTh: 'สายสีเขียวเข้ม',
     color: '#00817D',
     fareType: 'BTS',
+    minutesPerStation: 2.1,
     sortOrder: 2,
     stations: [
       { code: 'W1', name: 'สนามกีฬาแห่งชาติ' },
@@ -94,6 +96,7 @@ const TRANSIT_SEED_LINES = [
     shortTh: 'สายสีเหลือง',
     color: '#EAB308',
     fareType: 'BTS',
+    minutesPerStation: 2.4,
     sortOrder: 3,
     stations: [
       { code: 'YL01', name: 'ลาดพร้าว' },
@@ -129,6 +132,7 @@ const TRANSIT_SEED_LINES = [
     shortTh: 'สายสีชมพู',
     color: '#EC4899',
     fareType: 'BTS',
+    minutesPerStation: 2.4,
     sortOrder: 4,
     extraEdges: [['PK10', 'MT01']],
     breakAfter: ['PK30'],
@@ -175,6 +179,7 @@ const TRANSIT_SEED_LINES = [
     shortTh: 'สายสีทอง',
     color: '#B48A3E',
     fareType: 'GOLD',
+    minutesPerStation: 2.5,
     sortOrder: 5,
     stations: [
       { code: 'G1', name: 'กรุงธนบุรี' },
@@ -190,6 +195,7 @@ const TRANSIT_SEED_LINES = [
     shortTh: 'สายสีน้ำเงิน',
     color: '#1E40AF',
     fareType: 'MRT',
+    minutesPerStation: 2.1,
     sortOrder: 6,
     extraEdges: [
       ['BL32', 'BL01'],
@@ -245,6 +251,7 @@ const TRANSIT_SEED_LINES = [
     shortTh: 'สายสีม่วง',
     color: '#7E22CE',
     fareType: 'MRT',
+    minutesPerStation: 2.3,
     sortOrder: 7,
     stations: [
       { code: 'PP01', name: 'คลองบางไผ่' },
@@ -304,13 +311,14 @@ const TRANSIT_SEED_FARE_RULES = [
 ];
 
 const TRANSIT_SEED_INTERCHANGES = [
-  // Same-system transfers (no tap-out, continuous station count)
+  // Same-system transfers (3 min — same station platform)
   {
     fromLineId: 'bts-light-green',
     fromStationCode: 'CEN',
     toLineId: 'bts-dark-green',
     toStationCode: 'CEN',
     transferType: 'same_system',
+    transferMinutes: 3,
     walkingNote: 'เดินข้ามฝั่งชานชาลาภายในสถานีสยาม (ไม่ต้องแตะบัตรออก)',
   },
   {
@@ -319,16 +327,18 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'mrt-purple',
     toStationCode: 'PP16',
     transferType: 'same_system',
+    transferMinutes: 3,
     walkingNote: 'เปลี่ยนชั้นชานชาลาภายในสถานีเตาปูน (ไม่ต้องแตะบัตรออก)',
   },
 
-  // Cross-system transfers (different station names - walk between stations)
+  // Cross-system transfers (different station names)
   {
     fromLineId: 'bts-light-green',
     fromStationCode: 'N8',
     toLineId: 'mrt-blue',
     toStationCode: 'BL13',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่านลานด้านบน (BTS หมอชิต ↔ MRT สวนจตุจักร)',
   },
   {
@@ -337,6 +347,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL14',
     transferType: 'cross_system',
+    transferMinutes: 11,
     walkingNote: 'เดินผ่าน Skywalk ใกล้เซ็นทรัล ลาดพร้าว (BTS ห้าแยกลาดพร้าว ↔ MRT พหลโยธิน)',
   },
   {
@@ -345,6 +356,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL22',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินผ่าน Skywalk แยกอโศก–สุขุมวิท (BTS อโศก ↔ MRT สุขุมวิท)',
   },
   {
@@ -353,6 +365,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL26',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินผ่าน Skywalk สีลมคอมเพล็กซ์–สวนลุมพินี (BTS ศาลาแดง ↔ MRT สีลม)',
   },
 
@@ -363,6 +376,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'bts-yellow',
     toStationCode: 'YL01',
     transferType: 'cross_system',
+    transferMinutes: 11,
     walkingNote: 'เดินเชื่อมผ่านอาคารจอดแล้วจรและทางเชื่อมยกระดับ (ลาดพร้าว)',
   },
   {
@@ -371,6 +385,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL34',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่าน Skywalk ระดับเดียวกัน (บางหว้า)',
   },
   {
@@ -379,6 +394,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'bts-yellow',
     toStationCode: 'YL23',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่าน Skywalk (สำโรง)',
   },
   {
@@ -387,6 +403,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'bts-pink',
     toStationCode: 'PK16',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่าน Skywalk กลางวงเวียนหลักสี่ (วัดพระศรีมหาธาตุ)',
   },
   {
@@ -395,6 +412,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'bts-pink',
     toStationCode: 'PK01',
     transferType: 'cross_system',
+    transferMinutes: 11,
     walkingNote: 'เดินผ่าน Skywalk ประมาณ 300 เมตร แยกแคราย (ศูนย์ราชการนนทบุรี)',
   },
   {
@@ -403,6 +421,7 @@ const TRANSIT_SEED_INTERCHANGES = [
     toLineId: 'bts-gold',
     toStationCode: 'G1',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินผ่าน Skywalk เชื่อมชานชาลา (กรุงธนบุรี)',
   },
 ];

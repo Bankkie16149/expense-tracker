@@ -1,5 +1,65 @@
 // Complete Bangkok BTS & MRT station network data + shortest-path stop counter & fare calculator
 
+export const LINE_TIME_PER_STATION = {
+  'bts-light-green': 2.1,
+  'bts-dark-green': 2.1,
+  'mrt-blue': 2.1,
+  'mrt-purple': 2.3,
+  'bts-yellow': 2.4,
+  'bts-pink': 2.4,
+  'bts-gold': 2.5,
+  ARL: 3.8,
+  SRT_RED: 3.5,
+};
+
+export const TRANSFER_TIME = {
+  SAME_STATION_PLATFORM: 3, // สยาม, ท่าพระ, เตาปูน, เมืองทองฯ
+  SHORT_SKYWALK: 7,         // อโศก, หมอชิต, ศาลาแดง, บางหว้า, สำโรง, วัดพระศรีฯ, กรุงธนบุรี
+  LONG_SKYWALK: 11,         // ห้าแยกลาดพร้าว, ลาดพร้าว, ศูนย์ราชการนนทบุรี
+};
+
+export function isCurrentPeakHour(date = new Date()) {
+  const day = date.getDay(); // 0=Sun, 6=Sat
+  if (day === 0 || day === 6) return false;
+  const totalMins = date.getHours() * 60 + date.getMinutes();
+  const morningPeak = totalMins >= 7 * 60 && totalMins <= 9 * 60 + 30;
+  const eveningPeak = totalMins >= 16 * 60 + 30 && totalMins <= 19 * 60 + 30;
+  return morningPeak || eveningPeak;
+}
+
+export function formatTravelTime(minutes, language = 'th') {
+  const mins = Math.max(0, Math.round(Number(minutes) || 0));
+  if (mins >= 60) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (language === 'th') {
+      return m > 0 ? `~${h} ชม. ${m} นาที` : `~${h} ชม.`;
+    }
+    return m > 0 ? `~${h}h ${m}m` : `~${h}h`;
+  }
+  return language === 'th' ? `~${mins} นาที` : `~${mins} min`;
+}
+
+export function calculateTravelTime(legs, isPeakHour = false) {
+  const initialWait = isPeakHour ? 2.5 : 4.0;
+  if (!Array.isArray(legs) || legs.length === 0) return Math.round(initialWait);
+
+  let totalMinutes = initialWait;
+  legs.forEach((leg, index) => {
+    const perStation = leg.line?.minutesPerStation ?? LINE_TIME_PER_STATION[leg.line?.id] ?? 2.1;
+    totalMinutes += (leg.stops || 0) * perStation;
+    if (index < legs.length - 1 && leg.transferAfter) {
+      const tMins = leg.transferAfter.transferMinutes
+        ?? (leg.transferAfter.transferType === 'same_system'
+          ? TRANSFER_TIME.SAME_STATION_PLATFORM
+          : TRANSFER_TIME.SHORT_SKYWALK);
+      totalMinutes += tMins;
+    }
+  });
+
+  return Math.round(totalMinutes);
+}
+
 export const TRANSIT_OPERATORS = [
   { id: 'BTS', label: 'BTS' },
   { id: 'MRT', label: 'MRT' },
@@ -361,6 +421,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'bts-dark-green',
     toStationCode: 'CEN',
     transferType: 'same_system',
+    transferMinutes: 3,
     walkingNote: 'เดินข้ามฝั่งชานชาลาภายในสถานีสยาม (ไม่ต้องแตะบัตรออก)',
   },
   {
@@ -369,6 +430,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'mrt-purple',
     toStationCode: 'PP16',
     transferType: 'same_system',
+    transferMinutes: 3,
     walkingNote: 'เปลี่ยนชั้นชานชาลาภายในสถานีเตาปูน (ไม่ต้องแตะบัตรออก)',
   },
   {
@@ -377,6 +439,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL13',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่านลานด้านบน (BTS หมอชิต ↔ MRT สวนจตุจักร)',
   },
   {
@@ -385,6 +448,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL14',
     transferType: 'cross_system',
+    transferMinutes: 11,
     walkingNote: 'เดินผ่าน Skywalk ใกล้เซ็นทรัล ลาดพร้าว (BTS ห้าแยกลาดพร้าว ↔ MRT พหลโยธิน)',
   },
   {
@@ -393,6 +457,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL22',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินผ่าน Skywalk แยกอโศก–สุขุมวิท (BTS อโศก ↔ MRT สุขุมวิท)',
   },
   {
@@ -401,6 +466,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL26',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินผ่าน Skywalk สีลมคอมเพล็กซ์–สวนลุมพินี (BTS ศาลาแดง ↔ MRT สีลม)',
   },
   {
@@ -409,6 +475,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'bts-yellow',
     toStationCode: 'YL01',
     transferType: 'cross_system',
+    transferMinutes: 11,
     walkingNote: 'เดินเชื่อมผ่านอาคารจอดแล้วจรและทางเชื่อมยกระดับ (ลาดพร้าว)',
   },
   {
@@ -417,6 +484,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'mrt-blue',
     toStationCode: 'BL34',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่าน Skywalk ระดับเดียวกัน (บางหว้า)',
   },
   {
@@ -425,6 +493,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'bts-yellow',
     toStationCode: 'YL23',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่าน Skywalk (สำโรง)',
   },
   {
@@ -433,6 +502,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'bts-pink',
     toStationCode: 'PK16',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินเชื่อมผ่าน Skywalk กลางวงเวียนหลักสี่ (วัดพระศรีมหาธาตุ)',
   },
   {
@@ -441,6 +511,7 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'bts-pink',
     toStationCode: 'PK01',
     transferType: 'cross_system',
+    transferMinutes: 11,
     walkingNote: 'เดินผ่าน Skywalk ประมาณ 300 เมตร แยกแคราย (ศูนย์ราชการนนทบุรี)',
   },
   {
@@ -449,15 +520,16 @@ export const TRANSIT_INTERCHANGES = [
     toLineId: 'bts-gold',
     toStationCode: 'G1',
     transferType: 'cross_system',
+    transferMinutes: 7,
     walkingNote: 'เดินผ่าน Skywalk เชื่อมชานชาลา (กรุงธนบุรี)',
   },
 ];
 
 /**
  * Multi-line Dijkstra router across all BTS & MRT lines and interchanges.
- * Returns optimal route with legs, transfers, and fare breakdown (same_system combines stops; cross_system sums leg fares).
+ * Returns optimal route with legs, transfers, travel time, and fare breakdown.
  */
-export function findTransitRoute(linesByOperator, interchanges, fareRules, fromLineId, fromCode, toLineId, toCode) {
+export function findTransitRoute(linesByOperator, interchanges, fareRules, fromLineId, fromCode, toLineId, toCode, isPeakHour = false, fareMode = 'combined') {
   if (!linesByOperator || !fromLineId || !fromCode || !toLineId || !toCode) return null;
 
   const allLines = Object.values(linesByOperator).flat();
@@ -535,8 +607,9 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
     const b = `${ic.toLineId}::${ic.toStationCode}`;
     if (!stationLookup.has(a) || !stationLookup.has(b)) continue;
     const weight = ic.transferType === 'same_system' ? 0.25 : 2.5;
-    addEdge(a, b, { weight, isTransfer: true, transferType: ic.transferType, walkingNote: ic.walkingNote || '' });
-    addEdge(b, a, { weight, isTransfer: true, transferType: ic.transferType, walkingNote: ic.walkingNote || '' });
+    const transferMinutes = ic.transferMinutes ?? (ic.transferType === 'same_system' ? TRANSFER_TIME.SAME_STATION_PLATFORM : TRANSFER_TIME.SHORT_SKYWALK);
+    addEdge(a, b, { weight, isTransfer: true, transferType: ic.transferType, transferMinutes, walkingNote: ic.walkingNote || '' });
+    addEdge(b, a, { weight, isTransfer: true, transferType: ic.transferType, transferMinutes, walkingNote: ic.walkingNote || '' });
   }
 
   // Dijkstra
@@ -615,6 +688,7 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
       if (currentLeg) {
         currentLeg.transferAfter = {
           transferType: step.edge.transferType,
+          transferMinutes: step.edge.transferMinutes ?? (step.edge.transferType === 'same_system' ? TRANSFER_TIME.SAME_STATION_PLATFORM : TRANSFER_TIME.SHORT_SKYWALK),
           walkingNote: step.edge.walkingNote,
           fromStation: fromInfo.station,
           fromLine: fromInfo.line,
@@ -652,6 +726,7 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
           if (intraNote) {
             currentLeg.transferAfter = {
               transferType: 'same_system',
+              transferMinutes: TRANSFER_TIME.SAME_STATION_PLATFORM,
               walkingNote: intraNote,
               fromStation: toInfo.station,
               fromLine: toInfo.line,
@@ -693,59 +768,98 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
     };
   }
 
-  // Group legs into billing segments: same_system merges stops into one fare; cross_system splits into separate fares
+  // Billing calculation based on Admin fareMode:
+  // - 'combined': all stops across the entire trip count continuously (capped at 45 THB; Gold-only stays 16 THB)
+  // - 'separate': BTS lines group together (capped 45 THB) and MRT lines group together (capped 45 THB); crossing BTS <-> MRT bills separately
   const billingSegments = [];
-  let seg = null;
+  const totalStops = legs.reduce((sum, l) => sum + l.stops, 0);
 
-  for (let i = 0; i < legs.length; i++) {
-    const leg = legs[i];
-    if (!seg) {
-      seg = {
-        fareType: leg.line.fareType,
-        operator: leg.line.operator,
-        stops: leg.stops,
-        lineNames: [leg.line.shortTh],
-        lineRef: leg.line,
-      };
-    } else {
-      seg.stops += leg.stops;
-      if (!seg.lineNames.includes(leg.line.shortTh)) {
-        seg.lineNames.push(leg.line.shortTh);
+  if (fareMode === 'combined') {
+    const isGoldOnly = legs.every((l) => l.line.fareType === 'GOLD');
+    const primaryRef = isGoldOnly
+      ? legs[0].line
+      : (legs.every((l) => l.line.operator === 'MRT') ? legs[0].line : { fareType: 'BTS' });
+    const combinedFare = calculateTransitFare(primaryRef, totalStops, fareRules);
+    billingSegments.push({
+      fareType: primaryRef.fareType,
+      operator: Array.from(new Set(legs.map((l) => l.line.operator))).join('+'),
+      stops: totalStops,
+      fare: combinedFare,
+      lineNames: Array.from(new Set(legs.map((l) => l.line.shortTh))),
+    });
+  } else {
+    // 'separate' mode: consecutive legs within the same operator (BTS together, MRT together) combine stops; crossing BTS <-> MRT splits
+    let seg = null;
+    for (let i = 0; i < legs.length; i++) {
+      const leg = legs[i];
+      if (!seg) {
+        seg = {
+          fareType: leg.line.fareType,
+          operator: leg.line.operator,
+          stops: leg.stops,
+          lineNames: [leg.line.shortTh],
+          lineRef: leg.line,
+          isGoldOnly: leg.line.fareType === 'GOLD',
+        };
+      } else {
+        seg.stops += leg.stops;
+        if (leg.line.fareType !== 'GOLD') {
+          seg.isGoldOnly = false;
+          seg.fareType = leg.line.operator === 'MRT' ? 'MRT' : 'BTS';
+          seg.lineRef = { fareType: seg.fareType };
+        }
+        if (!seg.lineNames.includes(leg.line.shortTh)) {
+          seg.lineNames.push(leg.line.shortTh);
+        }
+      }
+
+      const nextLeg = legs[i + 1];
+      const sameOperatorNext = nextLeg && nextLeg.line.operator === leg.line.operator;
+      if (!sameOperatorNext) {
+        const ref = seg.isGoldOnly ? { fareType: 'GOLD' } : seg.lineRef;
+        const fare = calculateTransitFare(ref, seg.stops, fareRules);
+        billingSegments.push({
+          fareType: ref.fareType,
+          operator: seg.operator,
+          stops: seg.stops,
+          fare,
+          lineNames: seg.lineNames,
+        });
+        seg = null;
       }
     }
-
-    const isSameSystemNext = leg.transferAfter && leg.transferAfter.transferType === 'same_system';
-    if (!isSameSystemNext) {
-      const fare = calculateTransitFare(seg.lineRef, seg.stops, fareRules);
+    if (seg) {
+      const ref = seg.isGoldOnly ? { fareType: 'GOLD' } : seg.lineRef;
+      const fare = calculateTransitFare(ref, seg.stops, fareRules);
       billingSegments.push({
-        fareType: seg.fareType,
+        fareType: ref.fareType,
         operator: seg.operator,
         stops: seg.stops,
         fare,
         lineNames: seg.lineNames,
       });
-      seg = null;
     }
   }
-  if (seg) {
-    const fare = calculateTransitFare(seg.lineRef, seg.stops, fareRules);
-    billingSegments.push({
-      fareType: seg.fareType,
-      operator: seg.operator,
-      stops: seg.stops,
-      fare,
-      lineNames: seg.lineNames,
-    });
+
+  // Attach per-leg ride minutes
+  for (const leg of legs) {
+    const perStation = leg.line?.minutesPerStation ?? LINE_TIME_PER_STATION[leg.line?.id] ?? 2.1;
+    leg.rideMinutes = Math.round(leg.stops * perStation);
   }
 
-  const totalStops = legs.reduce((sum, l) => sum + l.stops, 0);
   const transferCount = Math.max(0, legs.length - 1);
   const totalFare = billingSegments.reduce((sum, s) => sum + s.fare, 0);
+  const estimatedMinutes = calculateTravelTime(legs, isPeakHour);
+  const initialWaitMinutes = isPeakHour ? 2.5 : 4.0;
 
   return {
     totalStops,
     transferCount,
     totalFare,
+    fareMode,
+    estimatedMinutes,
+    initialWaitMinutes,
+    isPeakHour,
     legs,
     billingSegments,
   };

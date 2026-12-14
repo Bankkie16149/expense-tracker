@@ -12,8 +12,7 @@ import {
   Home,
   ArrowRightLeft,
   AlertTriangle,
-  Info,
-  LayoutDashboard
+  Info
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTransactions } from '../hooks/useTransactions';
@@ -298,12 +297,10 @@ const Dashboard = () => {
     <Layout searchQuery={searchQuery} setSearchQuery={setSearchQuery} showSearch={true}>
       {showAd && <AdModal ad={ad} onClose={() => setShowAd(false)} />}
       <div className="dashboard-header">
-        <div className="header-title flex-wrap" style={{ display: 'flex', alignItems: 'flex-start', gap: '0.85rem', flex: 1, marginTop: '6px', flexWrap: 'wrap' }}>
-          <LayoutDashboard size={28} style={{ color: 'gray', flexShrink: 0, marginTop: '22px' }} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', alignItems: 'flex-start', minWidth: 0, justifyContent: 'flex-start', flexWrap: 'wrap' }}>
-            <h1 style={{ margin: 0, lineHeight: 1.2, paddingTop: '3px' }}>{t('overviewTitle')}</h1>
-            <p style={{ margin: 0, lineHeight: 1.4 }}>{t('overviewDesc')}</p>
-            {transactions.length > 0 && (() => {
+        <div className="header-title">
+          <h1>{t('overviewTitle')}</h1>
+          <p>{t('overviewDesc')}</p>
+          {transactions.length > 0 && (() => {
               try {
                 const validTxs = transactions.filter(t => t.createdAt || t.date);
                 if (validTxs.length === 0) return null;
@@ -344,7 +341,6 @@ const Dashboard = () => {
                 return null;
               }
             })()}
-          </div>
         </div>
 
         <div className="date-picker flex gap-4">

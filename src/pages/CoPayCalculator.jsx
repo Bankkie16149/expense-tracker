@@ -77,17 +77,10 @@ const CoPayCalculator = () => {
   return (
     <Layout>
       <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{  padding: '10px', borderRadius: '12px', color: 'gray', display: 'flex' }}>
-            <img src="/thai-chuy-thai.png" alt="Thai Chuy Thai" style={{ width: '1.75em', height: '1.75em', objectFit: 'contain' }} />
-          </div>
-          <div>
-            <h1 style={{ marginBottom: '0.25rem' }}>{t('calculatorTitle') || (language === 'th' ? 'คำนวณราคา ไทยช่วยไทย' : 'Thai Chuy Thai Calculator')}</h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', margin: 0 }}>
-              {t('calculatorDesc') || (language === 'th' ? 'คำนวณส่วนลด 60/40 (รัฐออกให้สูงสุด 200 บาท/วัน)' : 'Calculate 60/40 co-pay (Gov pays up to 200 THB/day)')}
-            </p>
-          </div>
-        </div>
+        <h1>{t('calculatorTitle') || (language === 'th' ? 'คำนวณราคา ไทยช่วยไทย' : 'Thai Chuy Thai Calculator')}</h1>
+        <p>
+          {t('calculatorDesc') || (language === 'th' ? 'คำนวณส่วนลด 60/40 (รัฐออกให้สูงสุด 200 บาท/วัน)' : 'Calculate 60/40 co-pay (Gov pays up to 200 THB/day)')}
+        </p>
       </div>
 
       <div className="main-grid" style={{ gridTemplateColumns: '1fr', maxWidth: '800px', margin: '2rem auto' }}>

@@ -353,3 +353,349 @@ export function calculateTransitFare(line, stationCount, fareRules = null) {
   }
   return stops >= 13 ? 45 : BTS_FARE_TABLE[stops];
 }
+
+export const TRANSIT_INTERCHANGES = [
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'CEN',
+    toLineId: 'bts-dark-green',
+    toStationCode: 'CEN',
+    transferType: 'same_system',
+    walkingNote: 'เดินข้ามฝั่งชานชาลาภายในสถานีสยาม (ไม่ต้องแตะบัตรออก)',
+  },
+  {
+    fromLineId: 'mrt-blue',
+    fromStationCode: 'BL10',
+    toLineId: 'mrt-purple',
+    toStationCode: 'PP16',
+    transferType: 'same_system',
+    walkingNote: 'เปลี่ยนชั้นชานชาลาภายในสถานีเตาปูน (ไม่ต้องแตะบัตรออก)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'N8',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL13',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่านลานด้านบน (BTS หมอชิต ↔ MRT สวนจตุจักร)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'N9',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL14',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk ใกล้เซ็นทรัล ลาดพร้าว (BTS ห้าแยกลาดพร้าว ↔ MRT พหลโยธิน)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'E4',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL22',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk แยกอโศก–สุขุมวิท (BTS อโศก ↔ MRT สุขุมวิท)',
+  },
+  {
+    fromLineId: 'bts-dark-green',
+    fromStationCode: 'S2',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL26',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk สีลมคอมเพล็กซ์–สวนลุมพินี (BTS ศาลาแดง ↔ MRT สีลม)',
+  },
+  {
+    fromLineId: 'mrt-blue',
+    fromStationCode: 'BL15',
+    toLineId: 'bts-yellow',
+    toStationCode: 'YL01',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่านอาคารจอดแล้วจรและทางเชื่อมยกระดับ (ลาดพร้าว)',
+  },
+  {
+    fromLineId: 'bts-dark-green',
+    fromStationCode: 'S12',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL34',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่าน Skywalk ระดับเดียวกัน (บางหว้า)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'E15',
+    toLineId: 'bts-yellow',
+    toStationCode: 'YL23',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่าน Skywalk (สำโรง)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'N17',
+    toLineId: 'bts-pink',
+    toStationCode: 'PK16',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่าน Skywalk กลางวงเวียนหลักสี่ (วัดพระศรีมหาธาตุ)',
+  },
+  {
+    fromLineId: 'mrt-purple',
+    fromStationCode: 'PP11',
+    toLineId: 'bts-pink',
+    toStationCode: 'PK01',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk ประมาณ 300 เมตร แยกแคราย (ศูนย์ราชการนนทบุรี)',
+  },
+  {
+    fromLineId: 'bts-dark-green',
+    fromStationCode: 'S7',
+    toLineId: 'bts-gold',
+    toStationCode: 'G1',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk เชื่อมชานชาลา (กรุงธนบุรี)',
+  },
+];
+
+/**
+ * Multi-line Dijkstra router across all BTS & MRT lines and interchanges.
+ * Returns optimal route with legs, transfers, and fare breakdown (same_system combines stops; cross_system sums leg fares).
+ */
+export function findTransitRoute(linesByOperator, interchanges, fareRules, fromLineId, fromCode, toLineId, toCode) {
+  if (!linesByOperator || !fromLineId || !fromCode || !toLineId || !toCode) return null;
+
+  const allLines = Object.values(linesByOperator).flat();
+  const lineMap = new Map(allLines.map((l) => [l.id, l]));
+  const fromLine = lineMap.get(fromLineId);
+  const toLine = lineMap.get(toLineId);
+  if (!fromLine || !toLine) return null;
+
+  const stationLookup = new Map();
+  for (const line of allLines) {
+    for (const st of line.stations) {
+      stationLookup.set(`${line.id}::${st.code}`, { line, station: st });
+    }
+  }
+
+  const startKey = `${fromLineId}::${fromCode}`;
+  const endKey = `${toLineId}::${toCode}`;
+  if (!stationLookup.has(startKey) || !stationLookup.has(endKey)) return null;
+
+  // Same line & same station
+  if (startKey === endKey) {
+    const fare = calculateTransitFare(fromLine, 0, fareRules);
+    const st = stationLookup.get(startKey).station;
+    return {
+      totalStops: 0,
+      transferCount: 0,
+      totalFare: fare,
+      legs: [{
+        line: fromLine,
+        fromStation: st,
+        toStation: st,
+        stops: 0,
+        transferAfter: null,
+      }],
+      billingSegments: [{
+        fareType: fromLine.fareType,
+        operator: fromLine.operator,
+        stops: 0,
+        fare,
+        lineNames: [fromLine.shortTh],
+      }],
+    };
+  }
+
+  // Build weighted adjacency graph
+  const adj = new Map();
+  const addEdge = (u, v, meta) => {
+    if (!adj.has(u)) adj.set(u, []);
+    adj.get(u).push({ to: v, ...meta });
+  };
+
+  for (const line of allLines) {
+    const breakSet = new Set(line.breakAfter || []);
+    for (let i = 0; i < line.stations.length - 1; i++) {
+      const a = `${line.id}::${line.stations[i].code}`;
+      const b = `${line.id}::${line.stations[i + 1].code}`;
+      if (!breakSet.has(line.stations[i].code)) {
+        addEdge(a, b, { weight: 1, isTransfer: false });
+        addEdge(b, a, { weight: 1, isTransfer: false });
+      }
+    }
+    if (Array.isArray(line.extraEdges)) {
+      for (const [c1, c2] of line.extraEdges) {
+        const a = `${line.id}::${c1}`;
+        const b = `${line.id}::${c2}`;
+        addEdge(a, b, { weight: 1, isTransfer: false });
+        addEdge(b, a, { weight: 1, isTransfer: false });
+      }
+    }
+  }
+
+  const activeInterchanges = Array.isArray(interchanges) && interchanges.length > 0 ? interchanges : TRANSIT_INTERCHANGES;
+  for (const ic of activeInterchanges) {
+    const a = `${ic.fromLineId}::${ic.fromStationCode}`;
+    const b = `${ic.toLineId}::${ic.toStationCode}`;
+    if (!stationLookup.has(a) || !stationLookup.has(b)) continue;
+    const weight = ic.transferType === 'same_system' ? 0.25 : 2.5;
+    addEdge(a, b, { weight, isTransfer: true, transferType: ic.transferType, walkingNote: ic.walkingNote || '' });
+    addEdge(b, a, { weight, isTransfer: true, transferType: ic.transferType, walkingNote: ic.walkingNote || '' });
+  }
+
+  // Dijkstra
+  const dist = new Map([[startKey, 0]]);
+  const prev = new Map();
+  const visited = new Set();
+  const pq = [{ key: startKey, d: 0 }];
+
+  while (pq.length > 0) {
+    pq.sort((a, b) => a.d - b.d);
+    const { key: u, d } = pq.shift();
+    if (visited.has(u)) continue;
+    visited.add(u);
+    if (u === endKey) break;
+
+    for (const edge of adj.get(u) || []) {
+      // Slightly prefer walking at the starting interchange instead of riding 1 unnecessary stop first
+      const effectiveWeight = (edge.isTransfer && edge.transferType === 'cross_system' && u === startKey)
+        ? 2.0
+        : edge.weight;
+      const nd = d + effectiveWeight;
+      if (nd < (dist.get(edge.to) ?? Infinity)) {
+        dist.set(edge.to, nd);
+        prev.set(edge.to, { from: u, edge });
+        pq.push({ key: edge.to, d: nd });
+      }
+    }
+  }
+
+  if (!prev.has(endKey)) return null;
+
+  // Reconstruct step sequence
+  const steps = [];
+  let cur = endKey;
+  while (cur !== startKey) {
+    const p = prev.get(cur);
+    steps.unshift({ from: p.from, to: cur, edge: p.edge });
+    cur = p.from;
+  }
+
+  // Trim redundant leading/trailing transfer-only steps if user picked an interchange station on another line
+  // Group steps into line legs
+  const legs = [];
+  let currentLeg = null;
+
+  for (const step of steps) {
+    const fromInfo = stationLookup.get(step.from);
+    const toInfo = stationLookup.get(step.to);
+
+    if (step.edge.isTransfer) {
+      if (currentLeg) {
+        currentLeg.transferAfter = {
+          transferType: step.edge.transferType,
+          walkingNote: step.edge.walkingNote,
+          fromStation: fromInfo.station,
+          fromLine: fromInfo.line,
+          toStation: toInfo.station,
+          toLine: toInfo.line,
+        };
+        legs.push(currentLeg);
+        currentLeg = null;
+      }
+    } else {
+      if (!currentLeg) {
+        currentLeg = {
+          line: fromInfo.line,
+          fromStation: fromInfo.station,
+          toStation: toInfo.station,
+          stops: 1,
+          transferAfter: null,
+        };
+      } else {
+        currentLeg.toStation = toInfo.station;
+        currentLeg.stops += 1;
+      }
+    }
+  }
+  if (currentLeg) {
+    legs.push(currentLeg);
+  }
+
+  // Fallback if user selected two interchange stations right across from each other (0 rail stops)
+  if (legs.length === 0) {
+    const fare = calculateTransitFare(fromLine, 0, fareRules);
+    return {
+      totalStops: 0,
+      transferCount: 1,
+      totalFare: fare,
+      legs: [{
+        line: fromLine,
+        fromStation: stationLookup.get(startKey).station,
+        toStation: stationLookup.get(endKey).station,
+        stops: 0,
+        transferAfter: null,
+      }],
+      billingSegments: [{
+        fareType: fromLine.fareType,
+        operator: fromLine.operator,
+        stops: 0,
+        fare,
+        lineNames: [fromLine.shortTh],
+      }],
+    };
+  }
+
+  // Group legs into billing segments: same_system merges stops into one fare; cross_system splits into separate fares
+  const billingSegments = [];
+  let seg = null;
+
+  for (let i = 0; i < legs.length; i++) {
+    const leg = legs[i];
+    if (!seg) {
+      seg = {
+        fareType: leg.line.fareType,
+        operator: leg.line.operator,
+        stops: leg.stops,
+        lineNames: [leg.line.shortTh],
+        lineRef: leg.line,
+      };
+    } else {
+      seg.stops += leg.stops;
+      if (!seg.lineNames.includes(leg.line.shortTh)) {
+        seg.lineNames.push(leg.line.shortTh);
+      }
+    }
+
+    const isSameSystemNext = leg.transferAfter && leg.transferAfter.transferType === 'same_system';
+    if (!isSameSystemNext) {
+      const fare = calculateTransitFare(seg.lineRef, seg.stops, fareRules);
+      billingSegments.push({
+        fareType: seg.fareType,
+        operator: seg.operator,
+        stops: seg.stops,
+        fare,
+        lineNames: seg.lineNames,
+      });
+      seg = null;
+    }
+  }
+  if (seg) {
+    const fare = calculateTransitFare(seg.lineRef, seg.stops, fareRules);
+    billingSegments.push({
+      fareType: seg.fareType,
+      operator: seg.operator,
+      stops: seg.stops,
+      fare,
+      lineNames: seg.lineNames,
+    });
+  }
+
+  const totalStops = legs.reduce((sum, l) => sum + l.stops, 0);
+  const transferCount = Math.max(0, legs.length - 1);
+  const totalFare = billingSegments.reduce((sum, s) => sum + s.fare, 0);
+
+  return {
+    totalStops,
+    transferCount,
+    totalFare,
+    legs,
+    billingSegments,
+  };
+}

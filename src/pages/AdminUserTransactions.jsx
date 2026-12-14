@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { useLanguage } from '../contexts/LanguageContext';
-import { ArrowLeft, Edit2, Trash2 } from 'lucide-react';
+import { ArrowLeft, Edit2, Trash2, X } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '';
@@ -17,6 +18,9 @@ const AdminUserTransactions = () => {
   const [error, setError] = useState(null);
   const [filterMonth, setFilterMonth] = useState('all');
   const [filterYear, setFilterYear] = useState(new Date().getFullYear().toString());
+  const [editingTx, setEditingTx] = useState(null);
+  const [editTxForm, setEditTxForm] = useState({ title: '', amount: '', date: '' });
+  const [savingTx, setSavingTx] = useState(false);
 
   const fetchUserData = async () => {
     try {
@@ -50,64 +54,47 @@ const AdminUserTransactions = () => {
     return date.toLocaleDateString(language === 'th' ? 'th-TH' : 'en-US', { month: 'long' });
   };
 
-  const handleEdit = async (tx) => {
-    const { value: formValues } = await Swal.fire({
-      title: language === 'th' ? 'แก้ไขรายการ' : 'Edit Transaction',
-      html: `
-        <div style="display: flex; flex-direction: column; gap: 15px; text-align: left; padding: 10px 0; overflow-x: hidden;">
-          <div>
-            <label style="font-size: 14px; font-weight: bold; color: #555; margin-bottom: 5px; display: block;">
-              ${language === 'th' ? 'ชื่อรายการ' : 'Title'}
-            </label>
-            <input id="swal-title" class="swal2-input" style="margin: 0; width: 100%; box-sizing: border-box;" value="${tx.title}">
-          </div>
-          <div>
-            <label style="font-size: 14px; font-weight: bold; color: #555; margin-bottom: 5px; display: block;">
-              ${language === 'th' ? 'จำนวนเงิน' : 'Amount'}
-            </label>
-            <input id="swal-amount" type="number" class="swal2-input" style="margin: 0; width: 100%; box-sizing: border-box;" value="${tx.amount}">
-          </div>
-          <div>
-            <label style="font-size: 14px; font-weight: bold; color: #555; margin-bottom: 5px; display: block;">
-              ${language === 'th' ? 'วันที่' : 'Date'}
-            </label>
-            <input id="swal-date" type="date" class="swal2-input" style="margin: 0; width: 100%; box-sizing: border-box;" value="${new Date(tx.date).toISOString().split('T')[0]}">
-          </div>
-        </div>
-      `,
-      focusConfirm: false,
-      showCancelButton: true,
-      preConfirm: () => {
-        return {
-          title: document.getElementById('swal-title').value,
-          amount: document.getElementById('swal-amount').value,
-          date: document.getElementById('swal-date').value
-        }
-      }
+  const handleEdit = (tx) => {
+    setEditingTx(tx);
+    setEditTxForm({
+      title: tx.title || '',
+      amount: tx.amount !== undefined ? String(tx.amount) : '',
+      date: tx.date ? new Date(tx.date).toISOString().split('T')[0] : ''
     });
+  };
 
-    if (formValues) {
-      try {
-        const token = localStorage.getItem('token');
-        const response = await fetch(`${API_BASE_URL}/api/admin/transactions/${tx.id}`, {
-          method: 'PUT',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            title: formValues.title,
-            amount: formValues.amount,
-            date: formValues.date
-          })
-        });
+  const handleSaveEditTx = async (e) => {
+    e.preventDefault();
+    if (!editingTx) return;
+    if (!editTxForm.title.trim() || editTxForm.amount === '') {
+      Swal.fire('Warning', language === 'th' ? 'กรุณากรอกข้อมูลให้ครบถ้วน' : 'Please complete all fields', 'warning');
+      return;
+    }
 
-        if (!response.ok) throw new Error('Update failed');
-        Swal.fire('Success', language === 'th' ? 'แก้ไขสำเร็จ' : 'Updated successfully', 'success');
-        fetchUserData();
-      } catch (err) {
-        Swal.fire('Error', err.message, 'error');
-      }
+    setSavingTx(true);
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${API_BASE_URL}/api/admin/transactions/${editingTx.id}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          title: editTxForm.title.trim(),
+          amount: editTxForm.amount,
+          date: editTxForm.date
+        })
+      });
+
+      if (!response.ok) throw new Error('Update failed');
+      setEditingTx(null);
+      Swal.fire(language === 'th' ? 'สำเร็จ' : 'Success', language === 'th' ? 'แก้ไขรายการสำเร็จ' : 'Updated successfully', 'success');
+      fetchUserData();
+    } catch (err) {
+      Swal.fire(language === 'th' ? 'ไม่สำเร็จ' : 'Error', err.message, 'error');
+    } finally {
+      setSavingTx(false);
     }
   };
 
@@ -337,6 +324,93 @@ const AdminUserTransactions = () => {
         )}
       </div>
     </div>
+
+    {editingTx && createPortal(
+      <div className="modal-overlay" style={{ zIndex: 9999 }} onClick={() => setEditingTx(null)}>
+        <div className="modal-content admin-user-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="admin-user-modal-header">
+            <div>
+              <h2 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-main)' }}>
+                {language === 'th' ? 'แก้ไขรายการธุรกรรม' : 'Edit Transaction'}
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                {language === 'th' ? 'ปรับแก้ชื่อรายการ จำนวนเงิน หรือวันที่' : 'Update title, amount, or date'}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="admin-user-modal-close"
+              onClick={() => setEditingTx(null)}
+              aria-label="Close"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveEditTx} className="admin-user-modal-body">
+            <div className="admin-user-field">
+              <label>{language === 'th' ? 'ชื่อรายการ *' : 'Title *'}</label>
+              <input
+                type="text"
+                className="form-control"
+                required
+                value={editTxForm.title}
+                onChange={(e) => setEditTxForm(prev => ({ ...prev, title: e.target.value }))}
+                placeholder={language === 'th' ? 'ระบุชื่อรายการ' : 'Enter title'}
+              />
+            </div>
+
+            <div className="admin-user-form-grid">
+              <div className="admin-user-field">
+                <label>{language === 'th' ? 'จำนวนเงิน (฿) *' : 'Amount (฿) *'}</label>
+                <input
+                  type="number"
+                  step="any"
+                  className="form-control"
+                  required
+                  value={editTxForm.amount}
+                  onChange={(e) => setEditTxForm(prev => ({ ...prev, amount: e.target.value }))}
+                  placeholder="0.00"
+                />
+              </div>
+
+              <div className="admin-user-field">
+                <label>{language === 'th' ? 'วันที่ *' : 'Date *'}</label>
+                <input
+                  type="date"
+                  className="form-control"
+                  required
+                  value={editTxForm.date}
+                  data-empty={!editTxForm.date ? 'true' : 'false'}
+                  data-placeholder={language === 'th' ? 'เลือกวันที่' : 'Select date'}
+                  onChange={(e) => setEditTxForm(prev => ({ ...prev, date: e.target.value }))}
+                />
+              </div>
+            </div>
+
+            <div className="admin-user-modal-footer">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setEditingTx(null)}
+              >
+                {language === 'th' ? 'ยกเลิก' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={savingTx}
+              >
+                {savingTx
+                  ? (language === 'th' ? 'กำลังบันทึก...' : 'Saving...')
+                  : (language === 'th' ? 'บันทึกข้อมูล' : 'Save Changes')}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>,
+      document.body
+    )}
     </Layout>
   );
 };

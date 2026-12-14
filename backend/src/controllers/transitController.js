@@ -1,5 +1,5 @@
 const prisma = require('../db/prisma');
-const { TRANSIT_SEED_LINES, TRANSIT_SEED_FARE_RULES } = require('../data/transitSeedData');
+const { TRANSIT_SEED_LINES, TRANSIT_SEED_FARE_RULES, TRANSIT_SEED_INTERCHANGES } = require('../data/transitSeedData');
 
 let seedingPromise = null;
 
@@ -41,6 +41,14 @@ const seedTransitDatabase = async () => {
       skipDuplicates: true,
     });
   }
+
+  const interchangeCount = await prisma.transitInterchange.count();
+  if (interchangeCount === 0) {
+    await prisma.transitInterchange.createMany({
+      data: TRANSIT_SEED_INTERCHANGES,
+      skipDuplicates: true,
+    });
+  }
 };
 
 const ensureTransitSeeded = async () => {
@@ -58,7 +66,7 @@ const transitController = {
     try {
       await ensureTransitSeeded();
 
-      const [lines, fareRules] = await Promise.all([
+      const [lines, fareRules, interchanges] = await Promise.all([
         prisma.transitLine.findMany({
           where: { isActive: true },
           orderBy: { sortOrder: 'asc' },
@@ -76,6 +84,9 @@ const transitController = {
         }),
         prisma.transitFareRule.findMany({
           orderBy: [{ fareType: 'asc' }, { stops: 'asc' }],
+        }),
+        prisma.transitInterchange.findMany({
+          orderBy: { id: 'asc' },
         }),
       ]);
 
@@ -115,6 +126,14 @@ const transitController = {
         operators: Object.keys(groupedLines).map((id) => ({ id, label: id })),
         lines: groupedLines,
         fareRules: groupedRules,
+        interchanges: interchanges.map((ic) => ({
+          fromLineId: ic.fromLineId,
+          fromStationCode: ic.fromStationCode,
+          toLineId: ic.toLineId,
+          toStationCode: ic.toStationCode,
+          transferType: ic.transferType,
+          walkingNote: ic.walkingNote || '',
+        })),
       });
     } catch (error) {
       console.error('Error fetching transit network:', error);

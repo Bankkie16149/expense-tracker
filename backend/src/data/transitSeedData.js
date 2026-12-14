@@ -303,4 +303,108 @@ const TRANSIT_SEED_FARE_RULES = [
   { fareType: 'GOLD', stops: 0, fare: 16, isCap: true },
 ];
 
-module.exports = { TRANSIT_SEED_LINES, TRANSIT_SEED_FARE_RULES };
+const TRANSIT_SEED_INTERCHANGES = [
+  // Same-system transfers (no tap-out, continuous station count)
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'CEN',
+    toLineId: 'bts-dark-green',
+    toStationCode: 'CEN',
+    transferType: 'same_system',
+    walkingNote: 'เดินข้ามฝั่งชานชาลาภายในสถานีสยาม (ไม่ต้องแตะบัตรออก)',
+  },
+  {
+    fromLineId: 'mrt-blue',
+    fromStationCode: 'BL10',
+    toLineId: 'mrt-purple',
+    toStationCode: 'PP16',
+    transferType: 'same_system',
+    walkingNote: 'เปลี่ยนชั้นชานชาลาภายในสถานีเตาปูน (ไม่ต้องแตะบัตรออก)',
+  },
+
+  // Cross-system transfers (different station names - walk between stations)
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'N8',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL13',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่านลานด้านบน (BTS หมอชิต ↔ MRT สวนจตุจักร)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'N9',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL14',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk ใกล้เซ็นทรัล ลาดพร้าว (BTS ห้าแยกลาดพร้าว ↔ MRT พหลโยธิน)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'E4',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL22',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk แยกอโศก–สุขุมวิท (BTS อโศก ↔ MRT สุขุมวิท)',
+  },
+  {
+    fromLineId: 'bts-dark-green',
+    fromStationCode: 'S2',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL26',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk สีลมคอมเพล็กซ์–สวนลุมพินี (BTS ศาลาแดง ↔ MRT สีลม)',
+  },
+
+  // Cross-system transfers (same station names)
+  {
+    fromLineId: 'mrt-blue',
+    fromStationCode: 'BL15',
+    toLineId: 'bts-yellow',
+    toStationCode: 'YL01',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่านอาคารจอดแล้วจรและทางเชื่อมยกระดับ (ลาดพร้าว)',
+  },
+  {
+    fromLineId: 'bts-dark-green',
+    fromStationCode: 'S12',
+    toLineId: 'mrt-blue',
+    toStationCode: 'BL34',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่าน Skywalk ระดับเดียวกัน (บางหว้า)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'E15',
+    toLineId: 'bts-yellow',
+    toStationCode: 'YL23',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่าน Skywalk (สำโรง)',
+  },
+  {
+    fromLineId: 'bts-light-green',
+    fromStationCode: 'N17',
+    toLineId: 'bts-pink',
+    toStationCode: 'PK16',
+    transferType: 'cross_system',
+    walkingNote: 'เดินเชื่อมผ่าน Skywalk กลางวงเวียนหลักสี่ (วัดพระศรีมหาธาตุ)',
+  },
+  {
+    fromLineId: 'mrt-purple',
+    fromStationCode: 'PP11',
+    toLineId: 'bts-pink',
+    toStationCode: 'PK01',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk ประมาณ 300 เมตร แยกแคราย (ศูนย์ราชการนนทบุรี)',
+  },
+  {
+    fromLineId: 'bts-dark-green',
+    fromStationCode: 'S7',
+    toLineId: 'bts-gold',
+    toStationCode: 'G1',
+    transferType: 'cross_system',
+    walkingNote: 'เดินผ่าน Skywalk เชื่อมชานชาลา (กรุงธนบุรี)',
+  },
+];
+
+module.exports = { TRANSIT_SEED_LINES, TRANSIT_SEED_FARE_RULES, TRANSIT_SEED_INTERCHANGES };

@@ -38,6 +38,14 @@ const AdminDashboard = () => {
       return true;
     }
   });
+  const [transitFareMode, setTransitFareMode] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('fintrack_system_settings') || '{}');
+      return cached.transitFareMode === 'separate' ? 'separate' : 'combined';
+    } catch {
+      return 'combined';
+    }
+  });
   const [savingSettings, setSavingSettings] = useState(false);
   const [userModalMode, setUserModalMode] = useState(null); // 'edit' | 'create' | null
   const [editingUserId, setEditingUserId] = useState(null);
@@ -74,10 +82,12 @@ const AdminDashboard = () => {
         const enabled = data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : true;
         const warning = data.coPayWarningText || '';
         const transit = data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : true;
+        const fareMode = data.transitFareMode === 'separate' ? 'separate' : 'combined';
         setCoPayEnabled(enabled);
         setCoPayWarningText(warning);
         setTransitEnabled(transit);
-        localStorage.setItem('fintrack_system_settings', JSON.stringify({ coPayEnabled: enabled, coPayWarningText: warning, transitEnabled: transit }));
+        setTransitFareMode(fareMode);
+        localStorage.setItem('fintrack_system_settings', JSON.stringify({ coPayEnabled: enabled, coPayWarningText: warning, transitEnabled: transit, transitFareMode: fareMode }));
       }
     } catch (e) {
       console.error('Failed to load system settings', e);
@@ -91,7 +101,8 @@ const AdminDashboard = () => {
       const payload = {
         coPayEnabled: Boolean(coPayEnabled),
         coPayWarningText: coPayWarningText.trim(),
-        transitEnabled: Boolean(transitEnabled)
+        transitEnabled: Boolean(transitEnabled),
+        transitFareMode
       };
       const res = await fetchWithAuth('/api/admin/system-settings', {
         method: 'PUT',
@@ -102,15 +113,16 @@ const AdminDashboard = () => {
       localStorage.setItem('fintrack_system_settings', JSON.stringify({
         coPayEnabled: data.coPayEnabled,
         coPayWarningText: data.coPayWarningText,
-        transitEnabled: data.transitEnabled
+        transitEnabled: data.transitEnabled,
+        transitFareMode: data.transitFareMode || 'combined'
       }));
       window.dispatchEvent(new Event('systemSettingsUpdated'));
       Swal.fire({
         icon: 'success',
         title: language === 'th' ? 'บันทึกการตั้งค่าสำเร็จ' : 'Settings Saved',
         text: language === 'th'
-          ? `ไทยช่วยไทย: ${data.coPayEnabled ? 'เปิด' : 'ปิด'} | ค่ารถไฟฟ้า: ${data.transitEnabled ? 'เปิด' : 'ปิด'}`
-          : `Co-Pay: ${data.coPayEnabled ? 'On' : 'Off'} | Transit: ${data.transitEnabled ? 'On' : 'Off'}`,
+          ? `ไทยช่วยไทย: ${data.coPayEnabled ? 'เปิด' : 'ปิด'} | ค่ารถไฟฟ้า: ${data.transitEnabled ? (data.transitFareMode === 'separate' ? 'เปิด (แยก BTS/MRT)' : 'เปิด (คิดรวมตัน ฿45)') : 'ปิด'}`
+          : `Co-Pay: ${data.coPayEnabled ? 'On' : 'Off'} | Transit: ${data.transitEnabled ? data.transitFareMode : 'Off'}`,
         confirmButtonColor: 'var(--primary-main)'
       });
       setShowCoPayPanel(false);
@@ -523,6 +535,63 @@ const AdminDashboard = () => {
                   />
                 </div>
               </div>
+
+              {transitEnabled && (
+                <div
+                  className="admin-copay-toggle-row"
+                  onClick={() => setTransitFareMode(prev => (prev === 'combined' ? 'separate' : 'combined'))}
+                >
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span>{language === 'th' ? 'โหมดคิดค่าโดยสารข้ามสาย (BTS / MRT)' : 'Cross-Line Transit Fare Mode'}</span>
+                      <span
+                        style={{
+                          fontSize: '0.74rem',
+                          padding: '2px 8px',
+                          borderRadius: '999px',
+                          fontWeight: 700,
+                          background: transitFareMode === 'combined' ? 'rgba(0, 168, 232, 0.14)' : 'rgba(245, 158, 11, 0.16)',
+                          color: transitFareMode === 'combined' ? 'var(--primary-main)' : '#b45309'
+                        }}
+                      >
+                        {transitFareMode === 'combined'
+                          ? (language === 'th' ? 'คิดรวมทั้งทริป (ตัน ฿45)' : 'Combined (Cap ฿45)')
+                          : (language === 'th' ? 'แยก BTS / MRT (คิดรวมในกลุ่ม)' : 'Split BTS / MRT')}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      {transitFareMode === 'combined'
+                        ? (language === 'th' ? 'นับจำนวนสถานีรวมต่อเนื่องทุกสาย (ไม่เกิน 45 บาท)' : 'All stops across all lines count continuously (max 45 THB)')
+                        : (language === 'th' ? 'BTS ทุกสายคิดรวมกัน และ MRT ทุกสายคิดรวมกัน (แยกเฉพาะข้าม BTS ↔ MRT)' : 'All BTS lines combine; all MRT lines combine; BTS ↔ MRT billed separately')}
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      width: '44px',
+                      height: '24px',
+                      borderRadius: '12px',
+                      background: transitFareMode === 'combined' ? 'var(--primary-main)' : '#d97706',
+                      position: 'relative',
+                      transition: 'background 0.25s ease',
+                      flexShrink: 0
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: '20px',
+                        height: '20px',
+                        borderRadius: '50%',
+                        background: '#fff',
+                        position: 'absolute',
+                        top: '2px',
+                        left: transitFareMode === 'combined' ? '22px' : '2px',
+                        transition: 'left 0.25s ease',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="admin-copay-actions">
                 <button

@@ -88,10 +88,11 @@ const AddTransaction = () => {
       return {
         coPayEnabled: cached.coPayEnabled !== undefined ? Boolean(cached.coPayEnabled) : true,
         coPayWarningText: cached.coPayWarningText || '',
-        transitEnabled: cached.transitEnabled !== undefined ? Boolean(cached.transitEnabled) : true
+        transitEnabled: cached.transitEnabled !== undefined ? Boolean(cached.transitEnabled) : true,
+        transitFareMode: cached.transitFareMode === 'separate' ? 'separate' : 'combined'
       };
     } catch {
-      return { coPayEnabled: true, coPayWarningText: '', transitEnabled: true };
+      return { coPayEnabled: true, coPayWarningText: '', transitEnabled: true, transitFareMode: 'combined' };
     }
   });
   const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -106,7 +107,8 @@ const AddTransaction = () => {
             const next = {
               coPayEnabled: data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : true,
               coPayWarningText: data.coPayWarningText || '',
-              transitEnabled: data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : true
+              transitEnabled: data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : true,
+              transitFareMode: data.transitFareMode === 'separate' ? 'separate' : 'combined'
             };
             setCoPaySettings(next);
             localStorage.setItem('fintrack_system_settings', JSON.stringify(next));
@@ -187,7 +189,8 @@ const AddTransaction = () => {
         transitFromCode,
         transitToLineId,
         transitToCode,
-        isPeakHour
+        isPeakHour,
+        coPaySettings.transitFareMode
       )
     : null;
 
@@ -200,7 +203,9 @@ const AddTransaction = () => {
       fLineId,
       fCode,
       tLineId,
-      tCode
+      tCode,
+      isPeakHour,
+      coPaySettings.transitFareMode
     );
     if (!route) return;
     setAmount(String(route.totalFare));
@@ -942,9 +947,13 @@ const AddTransaction = () => {
                           )}
                           {` • ${formatTravelTime(transitRouteResult.estimatedMinutes, language)}`}
                         </span>
-                        {transitRouteResult.billingSegments.length > 1 && (
+                        {transitRouteResult.billingSegments.length > 1 ? (
                           <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 500 }}>
                             ({transitRouteResult.billingSegments.map(s => `${s.operator} ฿${s.fare}`).join(' + ')})
+                          </span>
+                        ) : transitRouteResult.transferCount > 0 && transitRouteResult.fareMode === 'combined' && (
+                          <span style={{ fontSize: '0.74rem', color: 'var(--primary-main)', fontWeight: 600 }}>
+                            ({language === 'th' ? 'คิดรวมทั้งทริป ตัน ฿45' : 'Combined cap ฿45'})
                           </span>
                         )}
                       </div>

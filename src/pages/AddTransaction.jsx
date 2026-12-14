@@ -7,7 +7,6 @@ import {
   MapPin, 
   UploadCloud,
   Loader2,
-  ArrowRightLeft,
   Coffee,
   Store,
   Check
@@ -268,13 +267,8 @@ const AddTransaction = () => {
   return (
     <Layout>
       <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flex: 1, flexWrap: 'wrap' }}>
-          <ArrowRightLeft size={28} style={{ color: 'gray', flexShrink: 0, marginTop: '4px' }} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <h1 style={{ margin: 0 }}>{t('addTransactionTitle')}</h1>
-            <p style={{ margin: 0 }}>{t('addTransactionDesc')}</p>
-          </div>
-        </div>
+        <h1>{t('addTransactionTitle')}</h1>
+        <p>{t('addTransactionDesc')}</p>
       </div>
 
       <div className="main-grid">
@@ -645,7 +639,6 @@ const AddTransaction = () => {
       </div>
 
       <style>{`
-        .page-header { margin-bottom: 2.5rem; }
         .form-card { 
           max-width: 800px; 
           margin: 0 auto; 

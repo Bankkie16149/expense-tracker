@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { useTransactions } from '../hooks/useTransactions';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Download, Trash2, History as HistoryIcon, ShieldCheck, FilterX } from 'lucide-react';
+import { Download, Trash2, ShieldCheck, FilterX } from 'lucide-react';
 import TransactionRow from '../components/Dashboard/TransactionRow';
 import MobileTransactionCard from '../components/Dashboard/MobileTransactionCard';
 import Swal from 'sweetalert2';
@@ -162,14 +162,9 @@ const History = () => {
 
   return (
     <Layout searchQuery={searchQuery} setSearchQuery={setSearchQuery} showSearch={true}>
-      <div className="page-header" style={{ marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1rem', flex: 1, flexWrap: 'wrap' }}>
-          <HistoryIcon size={28} style={{ color: 'gray', flexShrink: 0, marginTop: '4px' }} />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <h1 style={{ margin: 0 }}>{t('history')}</h1>
-            <p style={{ margin: 0 }}>{t('addTransactionDesc')}</p>
-          </div>
-        </div>
+      <div className="page-header">
+        <h1>{t('history')}</h1>
+        <p>{t('addTransactionDesc')}</p>
       </div>
 
       {verifyDoc && (

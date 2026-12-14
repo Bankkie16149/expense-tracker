@@ -11,6 +11,9 @@ const categoryController = {
       if (!expenseList.includes('ค่ากาแฟ')) {
         expenseList.push('ค่ากาแฟ');
       }
+      if (!expenseList.includes('ค่ารถไฟฟ้า')) {
+        expenseList.push('ค่ารถไฟฟ้า');
+      }
 
       const formattedCategories = {
         expense: expenseList,

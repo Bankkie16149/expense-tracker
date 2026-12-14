@@ -9,8 +9,17 @@ import {
   Loader2,
   Coffee,
   Store,
-  Check
+  Check,
+  TrainFront,
+  ArrowLeftRight,
+  Route
 } from 'lucide-react';
+import {
+  TRANSIT_OPERATORS,
+  TRANSIT_LINES,
+  calculateStationCount,
+  calculateTransitFare
+} from '../data/transitData';
 import { useNavigate } from 'react-router-dom';
 import { fetchWithAuth } from '../utils/api';
 import { useTransactions } from '../hooks/useTransactions';
@@ -49,15 +58,27 @@ const AddTransaction = () => {
   const [description, setDescription] = useState('');
   const [selectedCoffeeMenu, setSelectedCoffeeMenu] = useState('');
   const [selectedCoffeeBrand, setSelectedCoffeeBrand] = useState('');
+  const [transitOperator, setTransitOperator] = useState('');
+  const [transitLineId, setTransitLineId] = useState('');
+  const [transitFromCode, setTransitFromCode] = useState('');
+  const [transitToCode, setTransitToCode] = useState('');
+  const [transitNetwork, setTransitNetwork] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('fintrack_transit_network') || 'null');
+      if (cached && cached.lines) return cached;
+    } catch {}
+    return { operators: TRANSIT_OPERATORS, lines: TRANSIT_LINES, fareRules: null };
+  });
   const [coPaySettings, setCoPaySettings] = useState(() => {
     try {
       const cached = JSON.parse(localStorage.getItem('fintrack_system_settings') || '{}');
       return {
         coPayEnabled: cached.coPayEnabled !== undefined ? Boolean(cached.coPayEnabled) : true,
-        coPayWarningText: cached.coPayWarningText || ''
+        coPayWarningText: cached.coPayWarningText || '',
+        transitEnabled: cached.transitEnabled !== undefined ? Boolean(cached.transitEnabled) : true
       };
     } catch {
-      return { coPayEnabled: true, coPayWarningText: '' };
+      return { coPayEnabled: true, coPayWarningText: '', transitEnabled: true };
     }
   });
   const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -71,12 +92,20 @@ const AddTransaction = () => {
           if (data) {
             const next = {
               coPayEnabled: data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : true,
-              coPayWarningText: data.coPayWarningText || ''
+              coPayWarningText: data.coPayWarningText || '',
+              transitEnabled: data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : true
             };
             setCoPaySettings(next);
             localStorage.setItem('fintrack_system_settings', JSON.stringify(next));
             if (!next.coPayEnabled) {
               setIsCoPayMode(false);
+            }
+            if (!next.transitEnabled) {
+              setCategory(prev => (prev === 'ค่ารถไฟฟ้า' ? '' : prev));
+              setTransitOperator('');
+              setTransitLineId('');
+              setTransitFromCode('');
+              setTransitToCode('');
             }
           }
         })
@@ -88,12 +117,32 @@ const AddTransaction = () => {
   }, []);
 
   useEffect(() => {
+    fetchWithAuth('/api/transit')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && data.lines) {
+          const next = {
+            operators: Array.isArray(data.operators) && data.operators.length > 0 ? data.operators : TRANSIT_OPERATORS,
+            lines: data.lines,
+            fareRules: data.fareRules || null
+          };
+          setTransitNetwork(next);
+          localStorage.setItem('fintrack_transit_network', JSON.stringify(next));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     fetchWithAuth('/api/categories')
       .then(res => res.json())
       .then(data => {
         const expList = Array.isArray(data?.expense) ? [...data.expense] : [];
         if (!expList.includes('ค่ากาแฟ')) {
           expList.push('ค่ากาแฟ');
+        }
+        if (!expList.includes('ค่ารถไฟฟ้า')) {
+          expList.push('ค่ารถไฟฟ้า');
         }
         setCategories({
           expense: expList,
@@ -102,10 +151,73 @@ const AddTransaction = () => {
       })
       .catch(err => console.error('Error fetching categories:', err));
   }, []);
-  const expenseCategories = categories.expense.length > 0 ? categories.expense : ['อาหาร', 'ค่ากาแฟ', 'เดินทาง', 'ที่พัก/บ้าน'];
+  const rawExpenseCategories = categories.expense.length > 0 ? categories.expense : ['อาหาร', 'ค่ากาแฟ', 'ค่ารถไฟฟ้า', 'เดินทาง', 'ที่พัก/บ้าน'];
+  const expenseCategories = coPaySettings.transitEnabled
+    ? rawExpenseCategories
+    : rawExpenseCategories.filter(cat => cat !== 'ค่ารถไฟฟ้า');
   const incomeCategories = categories.income;
 
   const isCoffeeCategory = isExpense && (category === 'ค่ากาแฟ' || category.toLowerCase() === 'coffee');
+  const isTransitCategory = isExpense && coPaySettings.transitEnabled && category === 'ค่ารถไฟฟ้า';
+
+  const currentTransitLines = transitOperator ? (transitNetwork.lines?.[transitOperator] || []) : [];
+  const selectedTransitLine = currentTransitLines.find(l => l.id === transitLineId) || null;
+  const transitStationCount = (selectedTransitLine && transitFromCode && transitToCode)
+    ? calculateStationCount(selectedTransitLine, transitFromCode, transitToCode)
+    : null;
+  const transitCalculatedFare = (selectedTransitLine && transitStationCount !== null)
+    ? calculateTransitFare(selectedTransitLine, transitStationCount, transitNetwork.fareRules)
+    : null;
+
+  const applyTransitCalculation = (line, fromCode, toCode) => {
+    if (!line || !fromCode || !toCode) return;
+    const stops = calculateStationCount(line, fromCode, toCode);
+    const fare = calculateTransitFare(line, stops, transitNetwork.fareRules);
+    const fromSt = line.stations.find(s => s.code === fromCode);
+    const toSt = line.stations.find(s => s.code === toCode);
+    setAmount(String(fare));
+    setAmountError(false);
+    if (fromSt && toSt) {
+      setDescription(`ค่ารถไฟฟ้า ${line.operator} ${line.shortTh} (${fromSt.name} → ${toSt.name})`);
+    }
+  };
+
+  const handleSelectTransitOperator = (opId) => {
+    if (transitOperator === opId) {
+      setTransitOperator('');
+      setTransitLineId('');
+      setTransitFromCode('');
+      setTransitToCode('');
+    } else {
+      setTransitOperator(opId);
+      setTransitLineId('');
+      setTransitFromCode('');
+      setTransitToCode('');
+    }
+  };
+
+  const handleSelectTransitLine = (lineId) => {
+    if (transitLineId === lineId) {
+      setTransitLineId('');
+      setTransitFromCode('');
+      setTransitToCode('');
+    } else {
+      setTransitLineId(lineId);
+      setTransitFromCode('');
+      setTransitToCode('');
+    }
+  };
+
+  const handleSwapTransitStations = () => {
+    if (!transitFromCode && !transitToCode) return;
+    const nextFrom = transitToCode;
+    const nextTo = transitFromCode;
+    setTransitFromCode(nextFrom);
+    setTransitToCode(nextTo);
+    if (selectedTransitLine && nextFrom && nextTo) {
+      applyTransitCalculation(selectedTransitLine, nextFrom, nextTo);
+    }
+  };
 
   const updateCoffeeDescription = (menuLabel, brandLabel) => {
     if (!menuLabel) return;
@@ -467,6 +579,12 @@ const AddTransaction = () => {
                       setSelectedCoffeeMenu('');
                       setSelectedCoffeeBrand('');
                     }
+                    if (val !== 'ค่ารถไฟฟ้า') {
+                      setTransitOperator('');
+                      setTransitLineId('');
+                      setTransitFromCode('');
+                      setTransitToCode('');
+                    }
                   }}
                 >
                   <option value="">{isExpense ? t('selectCategory') : t('selectSource')}</option>
@@ -537,6 +655,166 @@ const AddTransaction = () => {
                         );
                       })}
                     </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Interactive Step-by-Step BTS / MRT Transit Fare Selector */}
+            {isTransitCategory && (
+              <div className="coffee-selector-box">
+                {/* Step 1: Operator (BTS / MRT) */}
+                <div className="coffee-step-section">
+                  <div className="coffee-step-header">
+                    <TrainFront size={16} style={{ color: 'var(--primary-main)' }} />
+                    <span>{language === 'th' ? '1. เลือกผู้ให้บริการรถไฟฟ้า' : '1. Select Transit Operator'}</span>
+                  </div>
+                  <div className="coffee-chips-grid">
+                    {(transitNetwork.operators || TRANSIT_OPERATORS).map((op) => {
+                      const isSelected = transitOperator === op.id;
+                      return (
+                        <button
+                          key={op.id}
+                          type="button"
+                          className={`coffee-chip-btn ${isSelected ? 'active' : ''}`}
+                          onClick={() => handleSelectTransitOperator(op.id)}
+                          style={{ minWidth: '96px' }}
+                        >
+                          <span>{op.label}</span>
+                          {isSelected && <Check size={14} style={{ marginLeft: '2px' }} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Step 2: Line Selection */}
+                {transitOperator && (
+                  <div className="coffee-step-section coffee-brand-step">
+                    <div className="coffee-step-header">
+                      <Route size={16} style={{ color: 'var(--primary-main)' }} />
+                      <span>{language === 'th' ? `2. เลือกสายรถไฟฟ้า ${transitOperator}` : `2. Select ${transitOperator} Line`}</span>
+                    </div>
+                    <div className="coffee-chips-grid">
+                      {currentTransitLines.map((line) => {
+                        const isSelected = transitLineId === line.id;
+                        return (
+                          <button
+                            key={line.id}
+                            type="button"
+                            className={`coffee-chip-btn ${isSelected ? 'active' : ''}`}
+                            onClick={() => handleSelectTransitLine(line.id)}
+                          >
+                            <span
+                              style={{
+                                width: '10px',
+                                height: '10px',
+                                borderRadius: '50%',
+                                background: line.color,
+                                display: 'inline-block',
+                                flexShrink: 0
+                              }}
+                            />
+                            <span>{language === 'th' ? line.nameTh : line.nameEn}</span>
+                            {isSelected && <Check size={14} style={{ marginLeft: '2px' }} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 3: Origin & Destination Station Selection */}
+                {selectedTransitLine && (
+                  <div className="coffee-step-section coffee-brand-step">
+                    <div className="coffee-step-header">
+                      <MapPin size={16} style={{ color: 'var(--primary-main)' }} />
+                      <span>{language === 'th' ? '3. เลือกสถานีต้นทาง – ปลายทาง' : '3. Select Origin & Destination'}</span>
+                    </div>
+                    <div className="transit-station-row">
+                      <div className="transit-station-field">
+                        <label className="transit-station-label">
+                          {language === 'th' ? 'สถานีต้นทาง' : 'From Station'}
+                        </label>
+                        <select
+                          className="form-control"
+                          value={transitFromCode}
+                          onChange={(e) => {
+                            const nextFrom = e.target.value;
+                            setTransitFromCode(nextFrom);
+                            if (nextFrom && transitToCode) {
+                              applyTransitCalculation(selectedTransitLine, nextFrom, transitToCode);
+                            }
+                          }}
+                        >
+                          <option value="">{language === 'th' ? '-- เลือกสถานีต้นทาง --' : '-- Select Origin --'}</option>
+                          {selectedTransitLine.stations.map((st) => (
+                            <option key={`from-${st.code}`} value={st.code}>
+                              {st.code} - {st.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="transit-swap-btn"
+                        onClick={handleSwapTransitStations}
+                        title={language === 'th' ? 'สลับสถานีต้นทาง-ปลายทาง' : 'Swap stations'}
+                        aria-label="Swap stations"
+                      >
+                        <ArrowLeftRight size={16} />
+                      </button>
+
+                      <div className="transit-station-field">
+                        <label className="transit-station-label">
+                          {language === 'th' ? 'สถานีปลายทาง' : 'To Station'}
+                        </label>
+                        <select
+                          className="form-control"
+                          value={transitToCode}
+                          onChange={(e) => {
+                            const nextTo = e.target.value;
+                            setTransitToCode(nextTo);
+                            if (transitFromCode && nextTo) {
+                              applyTransitCalculation(selectedTransitLine, transitFromCode, nextTo);
+                            }
+                          }}
+                        >
+                          <option value="">{language === 'th' ? '-- เลือกสถานีปลายทาง --' : '-- Select Destination --'}</option>
+                          {selectedTransitLine.stations.map((st) => (
+                            <option key={`to-${st.code}`} value={st.code}>
+                              {st.code} - {st.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {transitCalculatedFare !== null && (
+                      <div className="transit-summary-bar">
+                        <div className="transit-summary-info">
+                          <span
+                            style={{
+                              width: '10px',
+                              height: '10px',
+                              borderRadius: '50%',
+                              background: selectedTransitLine.color,
+                              flexShrink: 0
+                            }}
+                          />
+                          <span>
+                            {language === 'th'
+                              ? `ระยะทาง ${transitStationCount} สถานี`
+                              : `${transitStationCount} station${transitStationCount === 1 ? '' : 's'}`}
+                          </span>
+                        </div>
+                        <div className="transit-summary-fare">
+                          {language === 'th' ? 'ค่าโดยสารอัตโนมัติ: ' : 'Auto Fare: '}
+                          <strong>฿{transitCalculatedFare.toLocaleString()}</strong>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -784,6 +1062,67 @@ const AddTransaction = () => {
           border-color: var(--accent);
           color: var(--primary-dark);
         }
+        .transit-station-row {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+          gap: 0.65rem;
+          align-items: end;
+        }
+        .transit-station-field {
+          display: flex;
+          flex-direction: column;
+          gap: 0.35rem;
+          min-width: 0;
+        }
+        .transit-station-label {
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: var(--text-muted);
+        }
+        .transit-swap-btn {
+          height: 40px;
+          width: 40px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+          background: var(--bg-body);
+          color: var(--text-main);
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          transition: all 0.2s ease;
+          flex-shrink: 0;
+        }
+        .transit-swap-btn:hover {
+          border-color: var(--accent);
+          color: var(--primary-main);
+        }
+        .transit-summary-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 0.5rem;
+          padding: 0.65rem 0.9rem;
+          border-radius: 10px;
+          background: var(--bg-body);
+          border: 1px solid var(--border);
+          font-size: 0.86rem;
+        }
+        .transit-summary-info {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          font-weight: 600;
+          color: var(--text-main);
+        }
+        .transit-summary-fare {
+          color: var(--text-muted);
+        }
+        .transit-summary-fare strong {
+          color: var(--danger);
+          font-size: 1rem;
+        }
         @media (max-width: 768px) {
           .form-grid { grid-template-columns: 1fr; }
           .coffee-selector-box { padding: 0.85rem 0.9rem; }
@@ -791,6 +1130,14 @@ const AddTransaction = () => {
             padding: 7px 12px;
             font-size: 0.82rem;
             min-height: 36px;
+          }
+          .transit-station-row {
+            grid-template-columns: 1fr;
+            gap: 0.5rem;
+          }
+          .transit-swap-btn {
+            width: 100%;
+            height: 34px;
           }
         }
       `}</style>

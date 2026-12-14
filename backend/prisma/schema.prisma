@@ -134,3 +134,46 @@ model SystemSetting {
   value     String   @db.Text
   updatedAt DateTime @updatedAt
 }
+
+model TransitLine {
+  id         String           @id
+  operator   String           // "BTS" or "MRT"
+  nameTh     String
+  nameEn     String
+  shortTh    String
+  color      String
+  fareType   String           // "BTS", "MRT", "GOLD"
+  extraEdges Json?
+  breakAfter Json?
+  sortOrder  Int              @default(0)
+  isActive   Boolean          @default(true)
+  stations   TransitStation[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+model TransitStation {
+  id        Int         @id @default(autoincrement())
+  code      String
+  name      String
+  sortOrder Int         @default(0)
+  line      TransitLine @relation(fields: [lineId], references: [id], onDelete: Cascade)
+  lineId    String
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([lineId, code])
+  @@index([lineId, sortOrder])
+}
+
+model TransitFareRule {
+  id        Int      @id @default(autoincrement())
+  fareType  String   // "BTS", "MRT", "GOLD"
+  stops     Int
+  fare      Float
+  isCap     Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([fareType, stops])
+}

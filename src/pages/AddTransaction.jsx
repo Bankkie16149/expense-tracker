@@ -11,7 +11,8 @@ import {
   Store,
   Check,
   TrainFront,
-  ArrowLeftRight
+  ArrowLeftRight,
+  Route
 } from 'lucide-react';
 import {
   TRANSIT_OPERATORS,
@@ -61,6 +62,13 @@ const AddTransaction = () => {
   const [transitLineId, setTransitLineId] = useState('');
   const [transitFromCode, setTransitFromCode] = useState('');
   const [transitToCode, setTransitToCode] = useState('');
+  const [transitNetwork, setTransitNetwork] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('fintrack_transit_network') || 'null');
+      if (cached && cached.lines) return cached;
+    } catch {}
+    return { operators: TRANSIT_OPERATORS, lines: TRANSIT_LINES, fareRules: null };
+  });
   const [coPaySettings, setCoPaySettings] = useState(() => {
     try {
       const cached = JSON.parse(localStorage.getItem('fintrack_system_settings') || '{}');
@@ -109,6 +117,23 @@ const AddTransaction = () => {
   }, []);
 
   useEffect(() => {
+    fetchWithAuth('/api/transit')
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (data && data.lines) {
+          const next = {
+            operators: Array.isArray(data.operators) && data.operators.length > 0 ? data.operators : TRANSIT_OPERATORS,
+            lines: data.lines,
+            fareRules: data.fareRules || null
+          };
+          setTransitNetwork(next);
+          localStorage.setItem('fintrack_transit_network', JSON.stringify(next));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     fetchWithAuth('/api/categories')
       .then(res => res.json())
       .then(data => {
@@ -135,19 +160,19 @@ const AddTransaction = () => {
   const isCoffeeCategory = isExpense && (category === 'ค่ากาแฟ' || category.toLowerCase() === 'coffee');
   const isTransitCategory = isExpense && coPaySettings.transitEnabled && category === 'ค่ารถไฟฟ้า';
 
-  const currentTransitLines = transitOperator ? (TRANSIT_LINES[transitOperator] || []) : [];
+  const currentTransitLines = transitOperator ? (transitNetwork.lines?.[transitOperator] || []) : [];
   const selectedTransitLine = currentTransitLines.find(l => l.id === transitLineId) || null;
   const transitStationCount = (selectedTransitLine && transitFromCode && transitToCode)
     ? calculateStationCount(selectedTransitLine, transitFromCode, transitToCode)
     : null;
   const transitCalculatedFare = (selectedTransitLine && transitStationCount !== null)
-    ? calculateTransitFare(selectedTransitLine, transitStationCount)
+    ? calculateTransitFare(selectedTransitLine, transitStationCount, transitNetwork.fareRules)
     : null;
 
   const applyTransitCalculation = (line, fromCode, toCode) => {
     if (!line || !fromCode || !toCode) return;
     const stops = calculateStationCount(line, fromCode, toCode);
-    const fare = calculateTransitFare(line, stops);
+    const fare = calculateTransitFare(line, stops, transitNetwork.fareRules);
     const fromSt = line.stations.find(s => s.code === fromCode);
     const toSt = line.stations.find(s => s.code === toCode);
     setAmount(String(fare));
@@ -645,7 +670,7 @@ const AddTransaction = () => {
                     <span>{language === 'th' ? '1. เลือกผู้ให้บริการรถไฟฟ้า' : '1. Select Transit Operator'}</span>
                   </div>
                   <div className="coffee-chips-grid">
-                    {TRANSIT_OPERATORS.map((op) => {
+                    {(transitNetwork.operators || TRANSIT_OPERATORS).map((op) => {
                       const isSelected = transitOperator === op.id;
                       return (
                         <button
@@ -667,6 +692,7 @@ const AddTransaction = () => {
                 {transitOperator && (
                   <div className="coffee-step-section coffee-brand-step">
                     <div className="coffee-step-header">
+                      <Route size={16} style={{ color: 'var(--primary-main)' }} />
                       <span>{language === 'th' ? `2. เลือกสายรถไฟฟ้า ${transitOperator}` : `2. Select ${transitOperator} Line`}</span>
                     </div>
                     <div className="coffee-chips-grid">
@@ -702,6 +728,7 @@ const AddTransaction = () => {
                 {selectedTransitLine && (
                   <div className="coffee-step-section coffee-brand-step">
                     <div className="coffee-step-header">
+                      <MapPin size={16} style={{ color: 'var(--primary-main)' }} />
                       <span>{language === 'th' ? '3. เลือกสถานีต้นทาง – ปลายทาง' : '3. Select Origin & Destination'}</span>
                     </div>
                     <div className="transit-station-row">

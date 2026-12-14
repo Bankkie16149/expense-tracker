@@ -324,11 +324,27 @@ export function calculateStationCount(line, fromCode, toCode) {
 }
 
 /**
- * Calculates fare (THB) from line & number of stations according to the specified table.
+ * Calculates fare (THB) from line & number of stations using DB fareRules if available,
+ * falling back to the built-in table when offline.
  */
-export function calculateTransitFare(line, stationCount) {
+export function calculateTransitFare(line, stationCount, fareRules = null) {
   if (!line) return 0;
   const stops = Math.max(0, Number(stationCount) || 0);
+
+  // Use database fare rules when available
+  const rules = fareRules?.[line.fareType];
+  if (Array.isArray(rules) && rules.length > 0) {
+    const sorted = [...rules].sort((a, b) => a.stops - b.stops);
+    const exact = sorted.find((r) => r.stops === stops);
+    if (exact) return exact.fare;
+    // Otherwise use cap rule or highest stops rule <= stops
+    const capRule = sorted.find((r) => r.isCap && stops >= r.stops);
+    if (capRule) return capRule.fare;
+    const lowerRules = sorted.filter((r) => r.stops <= stops);
+    if (lowerRules.length > 0) return lowerRules[lowerRules.length - 1].fare;
+    return sorted[0].fare;
+  }
+
   if (line.fareType === 'GOLD') {
     return 16;
   }

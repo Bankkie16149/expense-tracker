@@ -578,11 +578,36 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
   }
 
   // Trim redundant leading/trailing transfer-only steps if user picked an interchange station on another line
+  // Helper to detect intra-line platform transfers (e.g. MRT BL01 Tha Phra 3-way junction, Pink Line PK10 branch)
+  const getIntraLineTransferNote = (lineId, prevCode, junctionCode, nextCode) => {
+    if (lineId === 'mrt-blue' && junctionCode === 'BL01') {
+      if (prevCode === 'BL02' && nextCode === 'BL32') {
+        return 'เปลี่ยนขบวนที่ท่าพระ: ลงชานชาลาบน (ฝั่งจรัญฯ) → เดินลงชานชาลาล่าง มุ่งหน้าอิสรภาพ / หัวลำโพง (ไม่ต้องแตะบัตรออก)';
+      }
+      if (prevCode === 'BL02' && nextCode === 'BL33') {
+        return 'เปลี่ยนขบวนที่ท่าพระ: ลงชานชาลาบน (ฝั่งจรัญฯ) → เดินลงชานชาลาล่าง มุ่งหน้าบางไผ่ / หลักสอง (ไม่ต้องแตะบัตรออก)';
+      }
+      if ((prevCode === 'BL32' || prevCode === 'BL33') && nextCode === 'BL02') {
+        return 'เปลี่ยนขบวนที่ท่าพระ: ลงชานชาลาล่าง → เดินขึ้นชานชาลาบน มุ่งหน้าจรัญฯ 13 / เตาปูน (ไม่ต้องแตะบัตรออก)';
+      }
+    }
+    if (lineId === 'bts-pink' && junctionCode === 'PK10') {
+      if ((prevCode === 'PK09' || prevCode === 'PK11') && nextCode === 'MT01') {
+        return 'เปลี่ยนขบวนที่เมืองทองธานี (PK10) เข้าสู่ส่วนต่อขยายอิมแพ็ค / ทะเลสาบเมืองทองฯ (ไม่ต้องแตะบัตรออก)';
+      }
+      if (prevCode === 'MT01' && (nextCode === 'PK09' || nextCode === 'PK11')) {
+        return 'เปลี่ยนขบวนที่เมืองทองธานี (PK10) กลับสู่เส้นทางหลักสายสีชมพู (ไม่ต้องแตะบัตรออก)';
+      }
+    }
+    return null;
+  };
+
   // Group steps into line legs
   const legs = [];
   let currentLeg = null;
 
-  for (const step of steps) {
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
     const fromInfo = stationLookup.get(step.from);
     const toInfo = stationLookup.get(step.to);
 
@@ -611,6 +636,32 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
       } else {
         currentLeg.toStation = toInfo.station;
         currentLeg.stops += 1;
+      }
+
+      // Check if the next step stays on the same line but requires an intra-line platform transfer (BL01 / PK10)
+      const nextStep = steps[i + 1];
+      if (nextStep && !nextStep.edge.isTransfer) {
+        const nextToInfo = stationLookup.get(nextStep.to);
+        if (nextToInfo && nextToInfo.line.id === toInfo.line.id) {
+          const intraNote = getIntraLineTransferNote(
+            toInfo.line.id,
+            fromInfo.station.code,
+            toInfo.station.code,
+            nextToInfo.station.code
+          );
+          if (intraNote) {
+            currentLeg.transferAfter = {
+              transferType: 'same_system',
+              walkingNote: intraNote,
+              fromStation: toInfo.station,
+              fromLine: toInfo.line,
+              toStation: toInfo.station,
+              toLine: toInfo.line,
+            };
+            legs.push(currentLeg);
+            currentLeg = null;
+          }
+        }
       }
     }
   }

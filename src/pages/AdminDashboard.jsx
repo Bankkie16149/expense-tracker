@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchWithAuth } from '../utils/api';
 import { useLanguage } from '../contexts/LanguageContext';
-import { Trash2, Edit, Plus, Eye, Check, X, UserPlus, Megaphone, MessageSquare, SlidersHorizontal, AlertTriangle } from 'lucide-react';
+import { Trash2, Edit, Plus, Eye, Check, X, UserPlus, Megaphone, MessageSquare, SlidersHorizontal, AlertTriangle, TrainFront } from 'lucide-react';
 import Layout from '../components/Layout';
 import Swal from 'sweetalert2';
 import '../index.css';
@@ -29,6 +29,14 @@ const AdminDashboard = () => {
       return '';
     }
   });
+  const [transitEnabled, setTransitEnabled] = useState(() => {
+    try {
+      const cached = JSON.parse(localStorage.getItem('fintrack_system_settings') || '{}');
+      return cached.transitEnabled !== undefined ? Boolean(cached.transitEnabled) : true;
+    } catch {
+      return true;
+    }
+  });
   const [savingSettings, setSavingSettings] = useState(false);
   const { language } = useLanguage();
   const navigate = useNavigate();
@@ -52,9 +60,11 @@ const AdminDashboard = () => {
         const data = await res.json();
         const enabled = data.coPayEnabled !== undefined ? Boolean(data.coPayEnabled) : true;
         const warning = data.coPayWarningText || '';
+        const transit = data.transitEnabled !== undefined ? Boolean(data.transitEnabled) : true;
         setCoPayEnabled(enabled);
         setCoPayWarningText(warning);
-        localStorage.setItem('fintrack_system_settings', JSON.stringify({ coPayEnabled: enabled, coPayWarningText: warning }));
+        setTransitEnabled(transit);
+        localStorage.setItem('fintrack_system_settings', JSON.stringify({ coPayEnabled: enabled, coPayWarningText: warning, transitEnabled: transit }));
       }
     } catch (e) {
       console.error('Failed to load system settings', e);
@@ -67,7 +77,8 @@ const AdminDashboard = () => {
     try {
       const payload = {
         coPayEnabled: Boolean(coPayEnabled),
-        coPayWarningText: coPayWarningText.trim()
+        coPayWarningText: coPayWarningText.trim(),
+        transitEnabled: Boolean(transitEnabled)
       };
       const res = await fetchWithAuth('/api/admin/system-settings', {
         method: 'PUT',
@@ -77,15 +88,16 @@ const AdminDashboard = () => {
       const data = await res.json();
       localStorage.setItem('fintrack_system_settings', JSON.stringify({
         coPayEnabled: data.coPayEnabled,
-        coPayWarningText: data.coPayWarningText
+        coPayWarningText: data.coPayWarningText,
+        transitEnabled: data.transitEnabled
       }));
       window.dispatchEvent(new Event('systemSettingsUpdated'));
       Swal.fire({
         icon: 'success',
         title: language === 'th' ? 'บันทึกการตั้งค่าสำเร็จ' : 'Settings Saved',
         text: language === 'th'
-          ? `สถานะไทยช่วยไทย: ${data.coPayEnabled ? 'เปิดใช้งาน' : 'ปิดใช้งาน (ทุกบัญชีรวมถึงแอดมิน)'}`
-          : `Thai Chuy Thai is now ${data.coPayEnabled ? 'Enabled' : 'Disabled for all users'}`,
+          ? `ไทยช่วยไทย: ${data.coPayEnabled ? 'เปิด' : 'ปิด'} | ค่ารถไฟฟ้า: ${data.transitEnabled ? 'เปิด' : 'ปิด'}`
+          : `Co-Pay: ${data.coPayEnabled ? 'On' : 'Off'} | Transit: ${data.transitEnabled ? 'On' : 'Off'}`,
         confirmButtonColor: 'var(--primary-main)'
       });
       setShowCoPayPanel(false);
@@ -363,17 +375,17 @@ const AdminDashboard = () => {
                 color: 'var(--text-main)'
               }}
             >
-              <img src="/thai-chuy-thai.png" alt="Thai Chuy Thai" style={{ width: '18px', height: '18px', objectFit: 'contain', flexShrink: 0 }} />
-              <span>{language === 'th' ? 'ตั้งค่าไทยช่วยไทย' : 'Co-Pay Control'}</span>
+              <SlidersHorizontal size={17} style={{ flexShrink: 0 }} />
+              <span>{language === 'th' ? 'ตั้งค่าฟังก์ชันระบบ' : 'Feature Controls'}</span>
               <span
                 style={{
                   width: '8px',
                   height: '8px',
                   borderRadius: '50%',
-                  background: coPayEnabled ? '#22c55e' : '#ef4444',
+                  background: coPayEnabled && transitEnabled ? '#22c55e' : '#f59e0b',
                   flexShrink: 0
                 }}
-                title={coPayEnabled ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
+                title={coPayEnabled && transitEnabled ? 'เปิดใช้งานทั้งหมด' : 'มีฟังก์ชันที่ปิดใช้งาน'}
               />
             </button>
             <button onClick={() => navigate('/admin/ads')} className="btn btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -392,15 +404,15 @@ const AdminDashboard = () => {
           <div className="card admin-copay-card">
             <div className="admin-copay-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                <img src="/thai-chuy-thai.png" alt="Thai Chuy Thai" style={{ width: '24px', height: '24px', objectFit: 'contain', flexShrink: 0 }} />
+                <SlidersHorizontal size={20} color="var(--primary-main)" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--text-main)' }}>
-                    {language === 'th' ? 'ควบคุมฟังก์ชันโครงการไทยช่วยไทย (60/40)' : 'Thai Chuy Thai (60/40) System Control'}
+                    {language === 'th' ? 'ควบคุมฟังก์ชันระบบ (ไทยช่วยไทย & ค่ารถไฟฟ้า)' : 'System Feature Controls (Co-Pay & Transit)'}
                   </h3>
                   <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                     {language === 'th'
-                      ? 'เมื่อปิดฟังก์ชัน ผู้ใช้ทุกคนรวมถึงแอดมินจะไม่สามารถกดใช้สิทธิ์ได้ และจะแสดงข้อความคำเตือนตรงปุ่ม'
-                      : 'When disabled, all users including Admins cannot use Co-Pay, and the warning text will appear on the button.'}
+                      ? 'เปิดหรือปิดฟังก์ชันสำหรับผู้ใช้ทุกคนรวมถึงแอดมินได้จากที่นี่'
+                      : 'Enable or disable system features for all users including Admins.'}
                   </p>
                 </div>
               </div>
@@ -486,6 +498,62 @@ const AdminDashboard = () => {
                       : 'e.g. Temporarily disabled due to quota limit'
                   }
                 />
+              </div>
+
+              <div
+                className="admin-copay-toggle-row"
+                onClick={() => setTransitEnabled(!transitEnabled)}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.92rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <TrainFront size={16} color="var(--primary-main)" />
+                    <span>{language === 'th' ? 'ฟังก์ชันคำนวณค่ารถไฟฟ้า (BTS / MRT)' : 'BTS / MRT Transit Fare Feature'}</span>
+                    <span
+                      style={{
+                        fontSize: '0.75rem',
+                        padding: '2px 8px',
+                        borderRadius: '999px',
+                        fontWeight: 700,
+                        background: transitEnabled ? 'rgba(34, 197, 94, 0.14)' : 'rgba(239, 68, 68, 0.14)',
+                        color: transitEnabled ? '#16a34a' : '#dc2626'
+                      }}
+                    >
+                      {transitEnabled
+                        ? (language === 'th' ? 'เปิดใช้งาน (Enabled)' : 'Enabled')
+                        : (language === 'th' ? 'ปิดใช้งาน (Disabled)' : 'Disabled')}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {language === 'th'
+                      ? 'เมื่อปิด หมวดหมู่ "ค่ารถไฟฟ้า" ในหน้าเพิ่มรายจ่ายจะถูกซ่อนไม่ให้ใช้งานทั้งระบบ'
+                      : 'When disabled, the BTS/MRT category and fare calculator are hidden system-wide'}
+                  </div>
+                </div>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '24px',
+                    borderRadius: '12px',
+                    background: transitEnabled ? 'var(--primary-main)' : 'var(--text-muted)',
+                    position: 'relative',
+                    transition: 'background 0.25s ease',
+                    flexShrink: 0
+                  }}
+                >
+                  <div
+                    style={{
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      background: '#fff',
+                      position: 'absolute',
+                      top: '2px',
+                      left: transitEnabled ? '22px' : '2px',
+                      transition: 'left 0.25s ease',
+                      boxShadow: '0 1px 3px rgba(0,0,0,0.2)'
+                    }}
+                  />
+                </div>
               </div>
 
               <div className="admin-copay-actions">

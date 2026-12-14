@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingCart, Banknote, Home, Car, ArrowRightLeft, Briefcase, Coffee, Zap, Info, Plus } from 'lucide-react';
+import { ShoppingCart, Banknote, Home, Car, ArrowRightLeft, Briefcase, Coffee, Zap, Info, Plus, TrainFront } from 'lucide-react';
 
 export const getCategoryInfo = (categoryName) => {
   const name = categoryName?.toLowerCase() || '';
@@ -12,6 +12,9 @@ export const getCategoryInfo = (categoryName) => {
   }
   if (name.includes('housing') || name.includes('บ้าน') || name.includes('ที่พัก')) {
     return { icon: <Home size={20} />, color: 'var(--accent)', bg: 'rgba(0, 168, 232, 0.15)' };
+  }
+  if (name.includes('รถไฟฟ้า') || name.includes('bts') || name.includes('mrt') || name.includes('transit')) {
+    return { icon: <TrainFront size={20} />, color: 'var(--primary-main)', bg: 'rgba(0, 168, 232, 0.15)' };
   }
   if (name.includes('transportation') || name.includes('เดินทาง') || name.includes('รถ')) {
     return { icon: <Car size={20} />, color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)' };

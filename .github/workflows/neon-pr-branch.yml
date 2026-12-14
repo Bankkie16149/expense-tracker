@@ -56,7 +56,7 @@ jobs:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           branch_name: preview/pr-${{ github.event.number }}-${{ needs.setup.outputs.branch }}
           database: fintrack-db
-          username: fintrack-db_owner
+          role: fintrack-db_owner
           api_key: ${{ secrets.NEON_API_KEY }}
           expires_at: ${{ env.EXPIRES_AT }}
 
@@ -76,7 +76,6 @@ jobs:
           project_id: ${{ vars.NEON_PROJECT_ID }}
           compare_branch: preview/pr-${{ github.event.number }}-${{ needs.setup.outputs.branch }}
           database: fintrack-db
-          username: fintrack-db_owner
           api_key: ${{ secrets.NEON_API_KEY }}
 
   delete_neon_branch:

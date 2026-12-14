@@ -44,13 +44,17 @@ const Savings = () => {
     const { value: formValues } = await Swal.fire({
       title: language === 'th' ? 'สร้างเป้าหมายการออม' : 'Create Savings Goal',
       html:
-        '<div style="display: flex; flex-direction: column; gap: 15px; text-align: left; padding: 10px 0; overflow-x: hidden;">' +
-        '<div><label style="font-size: 14px; font-weight: bold; color: #555; margin-bottom: 5px; display: block;">' + (language === 'th' ? 'ชื่อเป้าหมาย' : 'Goal Name') + '</label>' +
-        '<input id="swal-input1" class="swal2-input" placeholder="' + (language === 'th' ? 'ชื่อเป้าหมาย' : 'Goal Name') + '" style="margin: 0; width: 100%; box-sizing: border-box;"></div>' +
-        '<div><label style="font-size: 14px; font-weight: bold; color: #555; margin-bottom: 5px; display: block;">' + (language === 'th' ? 'จำนวนเงินเป้าหมาย' : 'Target Amount') + '</label>' +
-        '<input id="swal-input2" class="swal2-input" type="number" placeholder="' + (language === 'th' ? 'จำนวนเงินเป้าหมาย' : 'Target Amount') + '" style="margin: 0; width: 100%; box-sizing: border-box;"></div>' +
+        '<div style="display: flex; flex-direction: column; gap: 12px; text-align: left; padding: 6px 0; overflow-x: hidden;">' +
+        '<div><label style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; display: block;">' + (language === 'th' ? 'ชื่อเป้าหมาย' : 'Goal Name') + '</label>' +
+        '<input id="swal-input1" class="swal2-input" placeholder="' + (language === 'th' ? 'เช่น เก็บเงินเที่ยวญี่ปุ่น' : 'Goal Name') + '" style="margin: 0; width: 100%; box-sizing: border-box;"></div>' +
+        '<div><label style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; display: block;">' + (language === 'th' ? 'จำนวนเงินเป้าหมาย (฿)' : 'Target Amount (฿)') + '</label>' +
+        '<input id="swal-input2" class="swal2-input" type="number" placeholder="0" style="margin: 0; width: 100%; box-sizing: border-box;"></div>' +
         '</div>',
       focusConfirm: false,
+      showCancelButton: true,
+      confirmButtonText: language === 'th' ? 'สร้างเป้าหมาย' : 'Create',
+      cancelButtonText: language === 'th' ? 'ยกเลิก' : 'Cancel',
+      confirmButtonColor: 'var(--primary-main)',
       preConfirm: () => {
         const name = document.getElementById('swal-input1').value;
         const amount = document.getElementById('swal-input2').value;
@@ -118,14 +122,17 @@ const Savings = () => {
     const { value: formValues } = await Swal.fire({
       title: language === 'th' ? 'แก้ไขเป้าหมาย' : 'Edit Goal',
       html:
-        '<div style="display: flex; flex-direction: column; gap: 15px; text-align: left; padding: 10px 0; overflow-x: hidden;">' +
-        '<div><label style="font-size: 14px; font-weight: bold; color: #555; margin-bottom: 5px; display: block;">' + (language === 'th' ? 'ชื่อเป้าหมาย' : 'Goal Name') + '</label>' +
+        '<div style="display: flex; flex-direction: column; gap: 12px; text-align: left; padding: 6px 0; overflow-x: hidden;">' +
+        '<div><label style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; display: block;">' + (language === 'th' ? 'ชื่อเป้าหมาย' : 'Goal Name') + '</label>' +
         '<input id="swal-edit1" class="swal2-input" value="' + goal.name + '" style="margin: 0; width: 100%; box-sizing: border-box;"></div>' +
-        '<div><label style="font-size: 14px; font-weight: bold; color: #555; margin-bottom: 5px; display: block;">' + (language === 'th' ? 'จำนวนเงินเป้าหมาย' : 'Target Amount') + '</label>' +
+        '<div><label style="font-size: 0.85rem; font-weight: 600; color: var(--text-main); margin-bottom: 6px; display: block;">' + (language === 'th' ? 'จำนวนเงินเป้าหมาย (฿)' : 'Target Amount (฿)') + '</label>' +
         '<input id="swal-edit2" class="swal2-input" type="number" value="' + goal.targetAmount + '" style="margin: 0; width: 100%; box-sizing: border-box;"></div>' +
         '</div>',
       focusConfirm: false,
       showCancelButton: true,
+      confirmButtonText: language === 'th' ? 'บันทึก' : 'Save',
+      cancelButtonText: language === 'th' ? 'ยกเลิก' : 'Cancel',
+      confirmButtonColor: 'var(--primary-main)',
       preConfirm: () => {
         return [
           document.getElementById('swal-edit1').value,

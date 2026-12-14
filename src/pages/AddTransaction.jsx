@@ -14,13 +14,16 @@ import {
   ArrowLeftRight,
   Route,
   Lock,
-  Sparkles
+  Sparkles,
+  Clock
 } from 'lucide-react';
 import {
   TRANSIT_OPERATORS,
   TRANSIT_LINES,
   TRANSIT_INTERCHANGES,
-  findTransitRoute
+  findTransitRoute,
+  isCurrentPeakHour,
+  formatTravelTime
 } from '../data/transitData';
 import ProUpgradeModal from '../components/ProUpgradeModal';
 import { useNavigate } from 'react-router-dom';
@@ -65,6 +68,7 @@ const AddTransaction = () => {
   const [transitFromCode, setTransitFromCode] = useState('');
   const [transitToLineId, setTransitToLineId] = useState('');
   const [transitToCode, setTransitToCode] = useState('');
+  const [isPeakHour, setIsPeakHour] = useState(() => isCurrentPeakHour());
   const [showProModal, setShowProModal] = useState(false);
   const [transitNetwork, setTransitNetwork] = useState(() => {
     try {
@@ -182,7 +186,8 @@ const AddTransaction = () => {
         transitFromLineId,
         transitFromCode,
         transitToLineId,
-        transitToCode
+        transitToCode,
+        isPeakHour
       )
     : null;
 
@@ -825,9 +830,33 @@ const AddTransaction = () => {
                   </div>
                 </div>
 
-                {/* Route Breakdown & Auto Fare Summary */}
+                {/* Route Breakdown & Auto Fare + Travel Time Summary */}
                 {transitRouteResult && (
                   <div className="transit-route-card">
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                        <Clock size={14} style={{ color: 'var(--primary-main)' }} />
+                        <span>
+                          {language === 'th' ? 'เวลาเดินทางโดยประมาณ:' : 'Est. Travel Time:'}{' '}
+                          <strong style={{ color: 'var(--primary-main)' }}>
+                            {formatTravelTime(transitRouteResult.estimatedMinutes, language)}
+                          </strong>
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="transit-peak-toggle"
+                        onClick={() => setIsPeakHour(!isPeakHour)}
+                        title={language === 'th' ? 'สลับโหมดเวลารอขบวน (เวลาปกติ 4 นาที / เร่งด่วน 2.5 นาที)' : 'Toggle Peak / Off-Peak wait time'}
+                      >
+                        <span>
+                          {isPeakHour
+                            ? (language === 'th' ? 'ชั่วโมงเร่งด่วน (รอ 2.5 นาที)' : 'Peak Hour (2.5m wait)')
+                            : (language === 'th' ? 'เวลาปกติ (รอ 4 นาที)' : 'Off-Peak (4m wait)')}
+                        </span>
+                      </button>
+                    </div>
+
                     <div className="transit-route-legs">
                       {transitRouteResult.legs.map((leg, idx) => (
                         <React.Fragment key={`leg-${idx}`}>
@@ -846,7 +875,7 @@ const AddTransaction = () => {
                               <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)' }}>
                                 {leg.line.operator} {leg.line.shortTh}
                                 <span style={{ color: 'var(--text-muted)', fontWeight: 500, marginLeft: '6px' }}>
-                                  ({leg.stops} {language === 'th' ? 'สถานี' : 'stops'})
+                                  ({leg.stops} {language === 'th' ? 'สถานี' : 'stops'} • {formatTravelTime(leg.rideMinutes, language)})
                                 </span>
                               </div>
                               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -875,6 +904,21 @@ const AddTransaction = () => {
                                     ? (language === 'th' ? 'ไม่ต้องแตะบัตรออก' : 'Same-system')
                                     : (language === 'th' ? 'ข้ามระบบ' : 'Cross-system')}
                                 </span>
+                                {leg.transferAfter.transferMinutes && (
+                                  <span
+                                    style={{
+                                      fontSize: '0.7rem',
+                                      fontWeight: 600,
+                                      padding: '1px 7px',
+                                      borderRadius: '999px',
+                                      background: 'var(--bg-body)',
+                                      border: '1px solid var(--border)',
+                                      color: 'var(--text-muted)'
+                                    }}
+                                  >
+                                    +{leg.transferAfter.transferMinutes} {language === 'th' ? 'นาที' : 'min'}
+                                  </span>
+                                )}
                               </div>
                               {leg.transferAfter.walkingNote && (
                                 <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: '2px' }}>
@@ -896,6 +940,7 @@ const AddTransaction = () => {
                           {transitRouteResult.transferCount > 0 && (
                             ` • ${language === 'th' ? `เปลี่ยนสาย ${transitRouteResult.transferCount} ครั้ง` : `${transitRouteResult.transferCount} transfer(s)`}`
                           )}
+                          {` • ${formatTravelTime(transitRouteResult.estimatedMinutes, language)}`}
                         </span>
                         {transitRouteResult.billingSegments.length > 1 && (
                           <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 500 }}>
@@ -1183,6 +1228,25 @@ const AddTransaction = () => {
         .transit-swap-inline-btn:disabled {
           opacity: 0.45;
           cursor: not-allowed;
+        }
+        .transit-peak-toggle {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          padding: 4px 10px;
+          border-radius: 999px;
+          border: 1px solid var(--border);
+          background: var(--bg-body);
+          color: var(--text-muted);
+          font-size: 0.74rem;
+          font-weight: 600;
+          font-family: inherit;
+          cursor: pointer;
+          transition: all 0.18s ease;
+        }
+        .transit-peak-toggle:hover {
+          border-color: var(--accent);
+          color: var(--primary-main);
         }
         .transit-route-card {
           display: flex;

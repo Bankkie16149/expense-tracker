@@ -18,6 +18,7 @@ const seedTransitDatabase = async () => {
           shortTh: line.shortTh,
           color: line.color,
           fareType: line.fareType,
+          minutesPerStation: line.minutesPerStation ?? 2.1,
           extraEdges: line.extraEdges || undefined,
           breakAfter: line.breakAfter || undefined,
           sortOrder: line.sortOrder,
@@ -103,6 +104,7 @@ const transitController = {
           shortTh: line.shortTh,
           color: line.color,
           fareType: line.fareType,
+          minutesPerStation: line.minutesPerStation ?? 2.1,
           extraEdges: line.extraEdges || [],
           breakAfter: line.breakAfter || [],
           stations: line.stations,
@@ -132,6 +134,7 @@ const transitController = {
           toLineId: ic.toLineId,
           toStationCode: ic.toStationCode,
           transferType: ic.transferType,
+          transferMinutes: ic.transferMinutes ?? (ic.transferType === 'same_system' ? 3 : 7),
           walkingNote: ic.walkingNote || '',
         })),
       });

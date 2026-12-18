@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
+import FinTrackLoader from '../components/FinTrackLoader';
 import { useLanguage } from '../contexts/LanguageContext';
 import { fetchWithAuth } from '../utils/api';
 import { PlusCircle, Target, ArrowUpRight, Loader2, Edit, Trash2, CheckCircle2 } from 'lucide-react';
@@ -201,7 +202,7 @@ const Savings = () => {
   const completedGoals = goals.filter(g => g.currentAmount >= g.targetAmount);
 
   if (loading) {
-    return <Layout><div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}><Loader2 className="animate-spin" size={48} /></div></Layout>;
+    return <Layout><FinTrackLoader variant="page" /></Layout>;
   }
 
   return (

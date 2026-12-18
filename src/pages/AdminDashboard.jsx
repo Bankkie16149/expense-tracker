@@ -5,6 +5,7 @@ import { fetchWithAuth } from '../utils/api';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Trash2, Edit, Plus, Eye, Check, X, UserPlus, Megaphone, MessageSquare, SlidersHorizontal, AlertTriangle, TrainFront } from 'lucide-react';
 import Layout from '../components/Layout';
+import FinTrackLoader from '../components/FinTrackLoader';
 import Swal from 'sweetalert2';
 import '../index.css';
 
@@ -638,7 +639,7 @@ const AdminDashboard = () => {
 
       <div className="card">
         {loading ? (
-          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>Loading...</div>
+          <FinTrackLoader variant="section" />
         ) : activeTab === 'requests' ? (
           <>
             {/* Desktop View */}

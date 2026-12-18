@@ -10,6 +10,7 @@ import Swal from 'sweetalert2';
 import CategoryIcon from '../components/CategoryIcon';
 import { fetchWithAuth } from '../utils/api';
 import PdfExportModal from '../components/PdfExportModal';
+import FinTrackLoader from '../components/FinTrackLoader';
 
 const History = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -351,7 +352,13 @@ const History = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredTransactions.map(tItem => (
+              {isLoading ? (
+                <tr>
+                  <td colSpan="4" style={{ padding: '1rem' }}>
+                    <FinTrackLoader variant="section" />
+                  </td>
+                </tr>
+              ) : filteredTransactions.map(tItem => (
                 <TransactionRow 
                   key={tItem.id}
                   icon={<CategoryIcon categoryName={tItem.category?.name || tItem.subtitle} />} 
@@ -378,7 +385,9 @@ const History = () => {
 
         {/* Mobile View: Banking-Style Cards (< 640px) */}
         <div className="mobile-card-list">
-          {filteredTransactions.map(tItem => (
+          {isLoading ? (
+            <FinTrackLoader variant="section" />
+          ) : filteredTransactions.map(tItem => (
             <MobileTransactionCard 
               key={`mob-hist-${tItem.id}`}
               icon={<CategoryIcon categoryName={tItem.category?.name || tItem.subtitle} />} 

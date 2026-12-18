@@ -12,6 +12,7 @@ export const useTransactions = (month = null, year = null) => {
   });
   const [forecast, setForecast] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [error, setError] = useState(null);
 
   const fetchTransactions = async () => {
@@ -40,11 +41,13 @@ export const useTransactions = (month = null, year = null) => {
       setTransactions(transactionsData);
       setStats(statsData);
       setForecast(forecastData);
+      setError(null);
     } catch (err) {
       console.error('Error fetching data:', err);
       setError(err);
     } finally {
       setIsLoading(false);
+      setHasLoadedOnce(true);
     }
   };
 
@@ -52,5 +55,5 @@ export const useTransactions = (month = null, year = null) => {
     fetchTransactions();
   }, [month, year]);
 
-  return { transactions, stats, forecast, isLoading, error, refresh: fetchTransactions };
+  return { transactions, stats, forecast, isLoading, hasLoadedOnce, error, refresh: fetchTransactions };
 };

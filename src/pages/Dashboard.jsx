@@ -25,6 +25,7 @@ import Swal from 'sweetalert2';
 import { fetchWithAuth } from '../utils/api';
 import CategoryIcon from '../components/CategoryIcon';
 import AdModal from '../components/AdModal';
+import FinTrackLoader from '../components/FinTrackLoader';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ const Dashboard = () => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const { transactions, stats, forecast, isLoading, refresh } = useTransactions(filterMonth, currentYearStr);
+  const { transactions, stats, forecast, isLoading, hasLoadedOnce, refresh } = useTransactions(filterMonth, currentYearStr);
 
   const fetchAd = async () => {
     try {
@@ -381,58 +382,74 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <div className="stats-grid">
-        <div className="card stat-card">
-          <span className="stat-label">{t('totalIncome')}</span>
-          <span className="stat-value" style={{ color: 'var(--success)' }}>฿{stats?.monthlyIncome?.toLocaleString() || 0}</span>
-        </div>
-        <div className="card stat-card">
-          <span className="stat-label">{t('totalExpense')}</span>
-          <span className="stat-value" style={{ color: 'var(--danger)' }}>฿{stats?.monthlyExpenses?.toLocaleString() || 0}</span>
-        </div>
-        <div className="card stat-card">
-          <span className="stat-label">{t('netBalance')}</span>
-          <span className="stat-value">฿{stats?.monthlyBalance?.toLocaleString() || 0}</span>
-          <span className={`stat-trend ${stats?.monthlyBalance >= 0 ? 'trend-up' : 'trend-down'}`}>
-            {stats?.monthlyBalance >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />} 
-            {stats?.monthlyBalance >= 0 ? ` ${t('trendUp')}` : ` ${t('trendDown')}`}
-          </span>
-        </div>
-      </div>
+      {isLoading && !hasLoadedOnce ? (
+        <FinTrackLoader variant="page" />
+      ) : (
+        <>
+          <div className="stats-grid">
+            <div className="card stat-card">
+              <span className="stat-label">{t('totalIncome')}</span>
+              <span className="stat-value" style={{ color: 'var(--success)', display: 'inline-flex', alignItems: 'center', minHeight: '2.25rem' }}>
+                {isLoading ? <FinTrackLoader variant="inline" size={24} color="var(--success)" /> : `฿${stats?.monthlyIncome?.toLocaleString() || 0}`}
+              </span>
+            </div>
+            <div className="card stat-card">
+              <span className="stat-label">{t('totalExpense')}</span>
+              <span className="stat-value" style={{ color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', minHeight: '2.25rem' }}>
+                {isLoading ? <FinTrackLoader variant="inline" size={24} color="var(--danger)" /> : `฿${stats?.monthlyExpenses?.toLocaleString() || 0}`}
+              </span>
+            </div>
+            <div className="card stat-card">
+              <span className="stat-label">{t('netBalance')}</span>
+              <span className="stat-value" style={{ display: 'inline-flex', alignItems: 'center', minHeight: '2.25rem' }}>
+                {isLoading ? <FinTrackLoader variant="inline" size={24} /> : `฿${stats?.monthlyBalance?.toLocaleString() || 0}`}
+              </span>
+              {!isLoading && (
+                <span className={`stat-trend ${stats?.monthlyBalance >= 0 ? 'trend-up' : 'trend-down'}`}>
+                  {stats?.monthlyBalance >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />} 
+                  {stats?.monthlyBalance >= 0 ? ` ${t('trendUp')}` : ` ${t('trendDown')}`}
+                </span>
+              )}
+            </div>
+          </div>
 
-      <div className="main-grid">
-        <div className="card main-dashboard-card">
-          <div className="flex justify-between items-center mb-6">
-            <h3 style={{ fontSize: '1.25rem' }}>{t('chartTitle')}</h3>
-          </div>
-          
-          <div style={{ width: '100%', height: 300 }}>
-            <ResponsiveContainer>
-              <BarChart
-                data={chartData}
-                margin={{ top: 20, right: isMobile ? 10 : 30, left: isMobile ? -15 : 20, bottom: 5 }}
-                barSize={isMobile ? 22 : 45}
-              >
-                <defs>
-                  <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.9}/>
-                    <stop offset="95%" stopColor="#059669" stopOpacity={0.9}/>
-                  </linearGradient>
-                  <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.9}/>
-                    <stop offset="95%" stopColor="#dc2626" stopOpacity={0.9}/>
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b' }} dy={10} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b' }} dx={-10} />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(241, 245, 249, 0.5)' }} />
-                <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
-                <Bar dataKey={t('income')} fill="url(#colorIncome)" radius={[8, 8, 0, 0]} />
-                <Bar dataKey={t('expense')} fill="url(#colorExpense)" radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <div className="main-grid">
+            <div className="card main-dashboard-card">
+              <div className="flex justify-between items-center mb-6">
+                <h3 style={{ fontSize: '1.25rem' }}>{t('chartTitle')}</h3>
+              </div>
+              
+              <div style={{ width: '100%', height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {isLoading ? (
+                  <FinTrackLoader variant="section" size={38} showColdStartHint={false} />
+                ) : (
+                  <ResponsiveContainer>
+                    <BarChart
+                      data={chartData}
+                      margin={{ top: 20, right: isMobile ? 10 : 30, left: isMobile ? -15 : 20, bottom: 5 }}
+                      barSize={isMobile ? 22 : 45}
+                    >
+                      <defs>
+                        <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#10b981" stopOpacity={0.9}/>
+                          <stop offset="95%" stopColor="#059669" stopOpacity={0.9}/>
+                        </linearGradient>
+                        <linearGradient id="colorExpense" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#ef4444" stopOpacity={0.9}/>
+                          <stop offset="95%" stopColor="#dc2626" stopOpacity={0.9}/>
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b' }} dy={10} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b' }} dx={-10} />
+                      <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(241, 245, 249, 0.5)' }} />
+                      <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
+                      <Bar dataKey={t('income')} fill="url(#colorIncome)" radius={[8, 8, 0, 0]} />
+                      <Bar dataKey={t('expense')} fill="url(#colorExpense)" radius={[8, 8, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
           
           <div className="mt-8">
             <div className="flex justify-between items-center mb-4" style={{ flexWrap: 'wrap', gap: '1rem' }}>
@@ -472,7 +489,7 @@ const Dashboard = () => {
               </div>
             </div>
             {isLoading ? (
-              <p>{t('loading')}</p>
+              <FinTrackLoader variant="section" size={34} showColdStartHint={false} />
             ) : filteredTransactions.length === 0 ? (
               <p className="text-muted" style={{ textAlign: 'center', padding: '2rem' }}>{t('noTransactions')}</p>
             ) : (
@@ -532,25 +549,37 @@ const Dashboard = () => {
             <div className="forecast-split">
               <div className="forecast-item">
                 <div className="estimate-label">{t('expectedIncome')}</div>
-                <div className="estimate-value" style={{ color: '#10b981' }}>฿{forecast?.predictedIncome?.toLocaleString() || 0}</div>
+                <div className="estimate-value" style={{ color: '#10b981' }}>
+                  {isLoading ? <FinTrackLoader variant="inline" size={18} color="#10b981" /> : `฿${forecast?.predictedIncome?.toLocaleString() || 0}`}
+                </div>
               </div>
               <div className="forecast-divider"></div>
               <div className="forecast-item">
                 <div className="estimate-label">{t('expectedExpense')}</div>
-                <div className="estimate-value" style={{ color: '#ef4444' }}>฿{forecast?.predictedExpenses?.toLocaleString() || 0}</div>
+                <div className="estimate-value" style={{ color: '#ef4444' }}>
+                  {isLoading ? <FinTrackLoader variant="inline" size={18} color="#ef4444" /> : `฿${forecast?.predictedExpenses?.toLocaleString() || 0}`}
+                </div>
               </div>
             </div>
             
             <div className="net-forecast">
               <div className="estimate-label">{t('expectedSavings')}</div>
               <div className="flex justify-between items-center">
-                <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>{forecast?.netSavings >= 0 ? '+' : '-'}฿{Math.abs(forecast?.netSavings || 0).toLocaleString()}</div>
-                <span className="savings-badge">{forecast?.efficiency > 0 ? '+' : ''}{forecast?.efficiency || 0}% {t('efficiency')}</span>
+                <div style={{ fontSize: '1.25rem', fontWeight: 700 }}>
+                  {isLoading ? (
+                    <FinTrackLoader variant="inline" size={18} color="#ffffff" />
+                  ) : (
+                    `${forecast?.netSavings >= 0 ? '+' : '-'}฿${Math.abs(forecast?.netSavings || 0).toLocaleString()}`
+                  )}
+                </div>
+                <span className="savings-badge">
+                  {isLoading ? <FinTrackLoader variant="inline" size={14} color="#ffffff" /> : `${forecast?.efficiency > 0 ? '+' : ''}${forecast?.efficiency || 0}% ${t('efficiency')}`}
+                </span>
               </div>
             </div>
           </div>
 
-          {forecast?.insights?.map(insight => {
+          {!isLoading && forecast?.insights?.map(insight => {
             const mappedInsight = translateInsight(insight);
             return (
               <InsightCard 
@@ -563,6 +592,8 @@ const Dashboard = () => {
           })}
         </div>
       </div>
+        </>
+      )}
     </Layout>
   );
 };

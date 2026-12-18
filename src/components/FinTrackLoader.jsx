@@ -87,7 +87,6 @@ const FinTrackLoader = ({
         <div className="ft-loader-card">
           <div className="ft-dual-ring" style={{ width: `${ringSize}px`, height: `${ringSize}px` }}>
             <div className="ft-dual-ring-outer" />
-            <div className="ft-dual-ring-inner" />
           </div>
           <div className="ft-loader-text">
             <div className="ft-loader-title">{resolvedTitle}</div>
@@ -110,7 +109,6 @@ const FinTrackLoader = ({
     <div className={`ft-loader-section ${className}`} role="status" aria-live="polite" style={style}>
       <div className="ft-dual-ring" style={{ width: `${ringSize}px`, height: `${ringSize}px` }}>
         <div className="ft-dual-ring-outer" />
-        <div className="ft-dual-ring-inner" />
       </div>
       <div className="ft-loader-text">
         <div className="ft-loader-title">{resolvedTitle}</div>

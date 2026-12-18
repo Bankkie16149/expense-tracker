@@ -2863,11 +2863,6 @@ body.dark-mode .profile-menu-icon {
   100% { transform: rotate(360deg); }
 }
 
-@keyframes fintrack-spin-reverse {
-  0% { transform: rotate(360deg); }
-  100% { transform: rotate(0deg); }
-}
-
 @keyframes fintrack-fade-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -2922,32 +2917,16 @@ body.dark-mode .profile-menu-icon {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 3px solid rgba(0, 51, 102, 0.12);
+  border: 3.5px solid rgba(0, 51, 102, 0.12);
   border-top-color: var(--primary-main);
   border-right-color: var(--accent);
-  animation: fintrack-spin 0.9s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
-}
-
-.ft-dual-ring-inner {
-  position: absolute;
-  inset: 22%;
-  border-radius: 50%;
-  border: 2.5px solid rgba(0, 168, 232, 0.12);
-  border-bottom-color: var(--accent);
-  border-left-color: var(--primary-light);
-  animation: fintrack-spin-reverse 1.35s linear infinite;
+  animation: fintrack-spin 0.85s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
 }
 
 body.dark-mode .ft-dual-ring-outer {
   border-color: rgba(148, 163, 184, 0.18);
   border-top-color: var(--primary-main);
   border-right-color: var(--accent);
-}
-
-body.dark-mode .ft-dual-ring-inner {
-  border-color: rgba(14, 165, 233, 0.15);
-  border-bottom-color: var(--accent);
-  border-left-color: var(--primary-light);
 }
 
 .ft-loader-text {

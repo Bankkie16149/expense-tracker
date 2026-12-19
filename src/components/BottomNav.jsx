@@ -12,7 +12,8 @@ import {
   Calculator,
   ChevronRight,
   X,
-  Building2
+  Building2,
+  Users
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getCompanyAccess } from '../utils/companyFeatures';
@@ -77,22 +78,33 @@ const BottomNav = ({ onMenuClick }) => {
     return <Layers size={20} />;
   };
 
-  // Dedicated Organization Portal BottomNav for Company Admins (only Company + Profile)
+  // Dedicated Organization Portal BottomNav for Company Admins (Overview + Employees + Profile)
   if (access.isCompanyAdmin) {
     return (
       <nav
         className="mobile-bottom-nav"
         aria-label="Company Mobile Navigation"
-        style={{ gridTemplateColumns: '1fr 1fr' }}
+        style={{ gridTemplateColumns: '1fr 1fr 1fr' }}
       >
         <NavLink
           to="/company"
+          end
           className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
         >
           <div className="bottom-nav-icon">
             <Building2 size={20} />
           </div>
-          <span className="bottom-nav-label">{language === 'th' ? 'องค์กร' : 'Company'}</span>
+          <span className="bottom-nav-label">{language === 'th' ? 'ภาพรวม' : 'Overview'}</span>
+        </NavLink>
+
+        <NavLink
+          to="/company/employees"
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
+          <div className="bottom-nav-icon">
+            <Users size={20} />
+          </div>
+          <span className="bottom-nav-label">{language === 'th' ? 'พนักงาน' : 'Employees'}</span>
         </NavLink>
 
         <NavLink

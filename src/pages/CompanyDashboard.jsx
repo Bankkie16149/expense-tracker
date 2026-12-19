@@ -67,6 +67,9 @@ const CompanyDashboard = () => {
   // Individual Employee Transactions Modal
   const [detailModal, setDetailModal] = useState(null); // { employee, summary, transactions }
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [detailStartDate, setDetailStartDate] = useState('');
+  const [detailEndDate, setDetailEndDate] = useState('');
+  const [detailPreset, setDetailPreset] = useState('all');
 
   // Company Theme Color Picker
   const [showThemePanel, setShowThemePanel] = useState(false);
@@ -279,21 +282,55 @@ const CompanyDashboard = () => {
     }
   };
 
-  const openEmployeeDetail = async (emp) => {
+  const fetchEmployeeDetail = async (emp, sDate, eDate) => {
     setLoadingDetail(true);
-    setDetailModal({ employee: emp, summary: null, transactions: [] });
     try {
-      const query = buildDateQuery();
-      const res = await fetchWithAuth(`/api/company/employees/${emp.id}/transactions${query}`);
+      const params = new URLSearchParams();
+      if (sDate) params.set('startDate', sDate);
+      if (eDate) params.set('endDate', eDate);
+      const qs = params.toString();
+      const res = await fetchWithAuth(`/api/company/employees/${emp.id}/transactions${qs ? `?${qs}` : ''}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load transactions');
       setDetailModal(data);
     } catch (err) {
-      setDetailModal(null);
       Swal.fire({ icon: 'error', title: 'Error', text: err.message });
     } finally {
       setLoadingDetail(false);
     }
+  };
+
+  const openEmployeeDetail = async (emp) => {
+    setDetailStartDate(startDate);
+    setDetailEndDate(endDate);
+    setDetailPreset(activePreset);
+    setDetailModal({ employee: emp, summary: null, transactions: [] });
+    await fetchEmployeeDetail(emp, startDate, endDate);
+  };
+
+  const applyDetailPreset = (preset) => {
+    if (!detailModal?.employee) return;
+    const now = new Date();
+    let s = '';
+    let e = '';
+    if (preset === 'today') {
+      const today = toLocalISO(now);
+      s = today;
+      e = today;
+    } else if (preset === '7d') {
+      const from = new Date(now);
+      from.setDate(now.getDate() - 6);
+      s = toLocalISO(from);
+      e = toLocalISO(now);
+    } else if (preset === 'month') {
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      s = toLocalISO(firstDay);
+      e = toLocalISO(now);
+    }
+    setDetailPreset(preset);
+    setDetailStartDate(s);
+    setDetailEndDate(e);
+    fetchEmployeeDetail(detailModal.employee, s, e);
   };
 
   return (
@@ -334,11 +371,11 @@ const CompanyDashboard = () => {
           <button
             type="button"
             className="btn btn-primary"
-            onClick={openCreateEmployeeModal}
+            onClick={() => navigate('/company/employees')}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            <UserPlus size={17} />
-            <span>{isThai ? 'เพิ่มพนักงาน' : 'Add Employee'}</span>
+            <Users size={17} />
+            <span>{isThai ? 'จัดการพนักงาน' : 'Manage Employees'}</span>
           </button>
         </div>
       </div>
@@ -704,29 +741,11 @@ const CompanyDashboard = () => {
                             <button
                               type="button"
                               className="btn btn-outline"
-                              style={{ padding: '6px 10px', fontSize: '0.78rem', marginRight: '6px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                              style={{ padding: '6px 12px', fontSize: '0.78rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                               onClick={() => openEmployeeDetail(emp)}
                             >
                               <Eye size={14} />
                               <span>{isThai ? 'ดูรายการ' : 'View'}</span>
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-outline"
-                              style={{ padding: '6px 8px', marginRight: '6px' }}
-                              onClick={() => openEditEmployeeModal(emp)}
-                              title="Edit"
-                            >
-                              <Edit size={14} />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-outline"
-                              style={{ padding: '6px 8px', color: 'var(--danger)' }}
-                              onClick={() => handleDeleteEmployee(emp)}
-                              title="Delete"
-                            >
-                              <Trash2 size={14} />
                             </button>
                           </td>
                         </tr>
@@ -767,12 +786,6 @@ const CompanyDashboard = () => {
                       <div style={{ display: 'flex', gap: '8px', paddingTop: '6px', borderTop: '1px solid var(--border)' }}>
                         <button type="button" className="btn btn-outline" style={{ flex: 1, justifyContent: 'center', padding: '7px', fontSize: '0.8rem' }} onClick={() => openEmployeeDetail(emp)}>
                           <Eye size={14} style={{ marginRight: '4px' }} /> ดูรายการ
-                        </button>
-                        <button type="button" className="btn btn-outline" style={{ padding: '7px 12px' }} onClick={() => openEditEmployeeModal(emp)}>
-                          <Edit size={14} />
-                        </button>
-                        <button type="button" className="btn btn-outline" style={{ padding: '7px 12px', color: 'var(--danger)' }} onClick={() => handleDeleteEmployee(emp)}>
-                          <Trash2 size={14} />
                         </button>
                       </div>
                     </div>
@@ -916,6 +929,97 @@ const CompanyDashboard = () => {
               </div>
 
               <div className="ft-modal-body">
+                {/* Per-Employee Date Range Filter */}
+                <div
+                  style={{
+                    marginBottom: '1rem',
+                    padding: '0.85rem 1rem',
+                    borderRadius: '12px',
+                    background: 'var(--bg-body)',
+                    border: '1px solid var(--border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '10px',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                      <Calendar size={15} color="var(--primary-main)" />
+                      <span>{isThai ? 'กรองตามช่วงวันที่' : 'Filter by Date Range'}</span>
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
+                      {[
+                        { id: 'today', label: isThai ? 'วันนี้' : 'Today' },
+                        { id: '7d', label: isThai ? '7 วันล่าสุด' : 'Last 7 Days' },
+                        { id: 'month', label: isThai ? 'เดือนนี้' : 'This Month' },
+                        { id: 'all', label: isThai ? 'ทั้งหมด' : 'All Time' },
+                      ].map((p) => {
+                        const isAct = detailPreset === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => applyDetailPreset(p.id)}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '999px',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                              border: `1px solid ${isAct ? 'var(--primary-main)' : 'var(--border)'}`,
+                              background: isAct ? 'var(--primary-main)' : 'var(--bg-card)',
+                              color: isAct ? '#ffffff' : 'var(--text-muted)',
+                            }}
+                          >
+                            {p.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '8px' }}>
+                    <div className="ft-form-field">
+                      <label className="form-label" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {isThai ? 'ตั้งแต่วันที่' : 'From Date'}
+                      </label>
+                      <input
+                        type="date"
+                        className="form-control"
+                        value={detailStartDate}
+                        max={detailEndDate || undefined}
+                        data-empty={!detailStartDate ? 'true' : 'false'}
+                        data-placeholder={isThai ? 'เลือกวันเริ่มต้น' : 'Start date'}
+                        onChange={(e) => {
+                          const nextStart = e.target.value;
+                          setDetailStartDate(nextStart);
+                          setDetailPreset('custom');
+                          fetchEmployeeDetail(detailModal.employee, nextStart, detailEndDate);
+                        }}
+                      />
+                    </div>
+                    <div className="ft-form-field">
+                      <label className="form-label" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        {isThai ? 'ถึงวันที่' : 'To Date'}
+                      </label>
+                      <input
+                        type="date"
+                        className="form-control"
+                        value={detailEndDate}
+                        min={detailStartDate || undefined}
+                        data-empty={!detailEndDate ? 'true' : 'false'}
+                        data-placeholder={isThai ? 'เลือกวันสิ้นสุด' : 'End date'}
+                        onChange={(e) => {
+                          const nextEnd = e.target.value;
+                          setDetailEndDate(nextEnd);
+                          setDetailPreset('custom');
+                          fetchEmployeeDetail(detailModal.employee, detailStartDate, nextEnd);
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 {loadingDetail ? (
                   <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '2.5rem', gap: '10px', color: 'var(--text-muted)' }}>
                     <Loader2 size={22} className="animate-spin" />

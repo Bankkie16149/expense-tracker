@@ -10,7 +10,8 @@ import {
   Shield,
   Crown,
   Building2,
-  User
+  User,
+  Users
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getCompanyAccess } from '../utils/companyFeatures';
@@ -86,9 +87,15 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         {access.isCompanyAdmin ? (
           <>
             <li className="nav-item">
-              <NavLink to="/company" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+              <NavLink to="/company" end className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
                 <Building2 size={20} />
-                <span>{language === 'th' ? 'จัดการบริษัท & พนักงาน' : 'Company Portal'}</span>
+                <span>{language === 'th' ? 'ภาพรวมองค์กร' : 'Company Overview'}</span>
+              </NavLink>
+            </li>
+            <li className="nav-item">
+              <NavLink to="/company/employees" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                <Users size={20} />
+                <span>{language === 'th' ? 'จัดการพนักงาน' : 'Manage Employees'}</span>
               </NavLink>
             </li>
             <li className="nav-item">

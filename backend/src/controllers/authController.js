@@ -18,6 +18,7 @@ const formatUser = (u) => {
         name: u.company.name,
         address: u.company.address,
         maxEmployees: u.company.maxEmployees,
+        themeColor: u.company.themeColor || '#003366',
         isActive: u.company.isActive,
         features: {
           savings: Boolean(u.company.featureSavings),
@@ -45,7 +46,7 @@ const formatUser = (u) => {
     hasSetPrefs: u.hasSetPrefs,
     notifyEmail: u.notifyEmail,
     notifyInApp: u.notifyInApp,
-    themeColor: u.themeColor,
+    themeColor: (u.company && u.company.themeColor) ? u.company.themeColor : u.themeColor,
     customLogoUrl: u.customLogoUrl,
     customAppName: u.customAppName,
     proStatus: u.proStatus,

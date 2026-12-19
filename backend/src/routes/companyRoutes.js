@@ -8,6 +8,7 @@ const companyAdminMiddleware = require('../middleware/companyAdminMiddleware');
 router.use(authenticate, companyAdminMiddleware);
 
 router.get('/overview', companyController.getOverview);
+router.put('/theme', companyController.updateCompanyTheme);
 router.post('/employees', companyController.createEmployee);
 router.put('/employees/:employeeId', companyController.updateEmployee);
 router.delete('/employees/:employeeId', companyController.deleteEmployee);

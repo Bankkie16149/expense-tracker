@@ -58,8 +58,9 @@ export const ThemeProvider = ({ children }) => {
         const userStr = localStorage.getItem('user');
         if (userStr) {
           const user = JSON.parse(userStr);
-          if (user.themeColor) {
-            const main = user.themeColor;
+          const effectiveThemeColor = user.company?.themeColor || user.themeColor;
+          if (effectiveThemeColor) {
+            const main = effectiveThemeColor;
             document.documentElement.style.setProperty('--primary-main', main);
             document.documentElement.style.setProperty('--primary-light', adjustColor(main, 40));
             document.documentElement.style.setProperty('--primary-dark', adjustColor(main, -30));

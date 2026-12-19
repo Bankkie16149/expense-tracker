@@ -40,8 +40,8 @@ const Layout = ({ children, searchQuery, setSearchQuery, showSearch = false }) =
         const localPic = localStorage.getItem(`profilePic_${storedUser.id}`);
         if (localPic) setProfilePic(localPic);
         
-        // Show popup for new users to set preferences
-        if (storedUser.hasSetPrefs === false || storedUser.hasSetPrefs === undefined) {
+        // Show popup for new personal users to set preferences (skip for Company Admin)
+        if (storedUser.role !== 'COMPANY_ADMIN' && (storedUser.hasSetPrefs === false || storedUser.hasSetPrefs === undefined)) {
           setShowNotifSetup(true);
         }
       }

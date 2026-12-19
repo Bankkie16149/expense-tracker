@@ -7,6 +7,33 @@ const sanitizeUsername = (raw) => {
   return trimmed.length > 0 ? trimmed : null;
 };
 
+const buildDateRangeFilter = ({ startDate, endDate, month, year }) => {
+  if (startDate || endDate) {
+    const filter = {};
+    if (startDate && /^\d{4}-\d{2}-\d{2}$/.test(String(startDate))) {
+      const [y, m, d] = String(startDate).split('-').map(Number);
+      filter.gte = new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+    if (endDate && /^\d{4}-\d{2}-\d{2}$/.test(String(endDate))) {
+      const [y, m, d] = String(endDate).split('-').map(Number);
+      filter.lte = new Date(y, m - 1, d, 23, 59, 59, 999);
+    }
+    if (Object.keys(filter).length > 0) return filter;
+  }
+
+  if (month !== undefined && month !== 'all' && year !== undefined) {
+    const m = parseInt(month, 10);
+    const y = parseInt(year, 10);
+    if (!isNaN(m) && !isNaN(y)) {
+      return {
+        gte: new Date(y, m, 1),
+        lt: new Date(y, m + 1, 1),
+      };
+    }
+  }
+  return undefined;
+};
+
 const companyController = {
   // =========================================================================
   // GET /api/company/overview — Company-wide financial overview + employee list
@@ -16,19 +43,7 @@ const companyController = {
     try {
       const companyId = req.companyId;
       const company = req.company;
-      const { month, year } = req.query;
-
-      let dateFilter = undefined;
-      if (month !== undefined && month !== 'all' && year !== undefined) {
-        const m = parseInt(month, 10);
-        const y = parseInt(year, 10);
-        if (!isNaN(m) && !isNaN(y)) {
-          dateFilter = {
-            gte: new Date(y, m, 1),
-            lt: new Date(y, m + 1, 1),
-          };
-        }
-      }
+      const dateFilter = buildDateRangeFilter(req.query);
 
       const employees = await prisma.user.findMany({
         where: { companyId, role: 'EMPLOYEE' },
@@ -102,6 +117,7 @@ const companyController = {
           name: company.name,
           address: company.address,
           maxEmployees: company.maxEmployees,
+          themeColor: company.themeColor || '#003366',
           isActive: company.isActive,
           features: {
             savings: Boolean(company.featureSavings),
@@ -190,6 +206,7 @@ const companyController = {
             password: hashedPassword,
             role: 'EMPLOYEE',
             companyId,
+            themeColor: company.themeColor || '#003366',
             isActive: true,
             isPro: false,
           },
@@ -315,7 +332,7 @@ const companyController = {
     try {
       const companyId = req.companyId;
       const employeeId = parseInt(req.params.employeeId, 10);
-      const { month, year } = req.query;
+      const dateFilter = buildDateRangeFilter(req.query);
 
       const employee = await prisma.user.findFirst({
         where: { id: employeeId, companyId, role: 'EMPLOYEE' },
@@ -332,18 +349,6 @@ const companyController = {
 
       if (!employee) {
         return res.status(403).json({ error: 'ไม่มีสิทธิ์เข้าถึงข้อมูลพนักงานนอกบริษัทของคุณ' });
-      }
-
-      let dateFilter = undefined;
-      if (month !== undefined && month !== 'all' && year !== undefined) {
-        const m = parseInt(month, 10);
-        const y = parseInt(year, 10);
-        if (!isNaN(m) && !isNaN(y)) {
-          dateFilter = {
-            gte: new Date(y, m, 1),
-            lt: new Date(y, m + 1, 1),
-          };
-        }
       }
 
       const transactions = await prisma.transaction.findMany({
@@ -375,6 +380,41 @@ const companyController = {
     } catch (error) {
       console.error('companyController.getEmployeeTransactions error:', error);
       res.status(500).json({ error: 'ไม่สามารถโหลดรายการธุรกรรมของพนักงานได้' });
+    }
+  },
+
+  // =========================================================================
+  // PUT /api/company/theme — Update Company Theme Color (syncs to all employees)
+  // =========================================================================
+  async updateCompanyTheme(req, res) {
+    try {
+      const companyId = req.companyId;
+      const { themeColor } = req.body;
+
+      if (!themeColor || !/^#[0-9A-Fa-f]{6}$/.test(String(themeColor).trim())) {
+        return res.status(400).json({ error: 'รูปแบบสีธีมไม่ถูกต้อง (ต้องเป็นรหัสสี Hex เช่น #003366)' });
+      }
+
+      const cleanColor = String(themeColor).trim();
+
+      await prisma.$transaction([
+        prisma.company.update({
+          where: { id: companyId },
+          data: { themeColor: cleanColor },
+        }),
+        prisma.user.updateMany({
+          where: { companyId },
+          data: { themeColor: cleanColor },
+        }),
+      ]);
+
+      res.json({
+        message: 'อัปเดตสีธีมของบริษัทและพนักงานทุกคนเรียบร้อยแล้ว',
+        themeColor: cleanColor,
+      });
+    } catch (error) {
+      console.error('companyController.updateCompanyTheme error:', error);
+      res.status(500).json({ error: 'ไม่สามารถอัปเดตสีธีมบริษัทได้' });
     }
   },
 };

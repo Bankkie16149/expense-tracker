@@ -26,6 +26,23 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to={`/?redirect=${returnTarget}`} replace />;
   }
 
+  // Dedicated Organization Portal guard for Company Admins:
+  // Only allow /company and /profile; redirect any personal routes back to /company
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (user?.role === 'COMPANY_ADMIN') {
+      const allowedPaths = ['/company', '/profile'];
+      const isAllowed = allowedPaths.some(
+        (p) => location.pathname === p || location.pathname.startsWith(`${p}/`)
+      );
+      if (!isAllowed) {
+        return <Navigate to="/company" replace />;
+      }
+    }
+  } catch {
+    // ignore malformed localStorage
+  }
+
   return children;
 };
 

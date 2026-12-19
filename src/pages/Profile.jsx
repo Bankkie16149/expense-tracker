@@ -262,7 +262,8 @@ const Profile = () => {
           </button>
         </div>
 
-        {/* 2. Today's Financial Summary Card */}
+        {/* 2. Today's Financial Summary Card (Hidden for Company Admin dedicated portal) */}
+        {user?.role !== 'COMPANY_ADMIN' && (
         <div className="profile-today-card">
           <div className="profile-today-header">
             <h3 className="profile-today-title">
@@ -316,6 +317,7 @@ const Profile = () => {
             </span>
           </div>
         </div>
+        )}
 
         {/* 3. Settings & Preferences Group */}
         <div className="profile-menu-section">

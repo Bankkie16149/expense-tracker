@@ -12,8 +12,13 @@ const Login = () => {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
+      let defaultPath = '/dashboard';
+      try {
+        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+        if (storedUser?.role === 'COMPANY_ADMIN') defaultPath = '/company';
+      } catch {}
       const searchParams = new URLSearchParams(window.location.search);
-      const redirectTarget = searchParams.get('redirect') ? decodeURIComponent(searchParams.get('redirect')) : '/dashboard';
+      const redirectTarget = searchParams.get('redirect') ? decodeURIComponent(searchParams.get('redirect')) : defaultPath;
       navigate(redirectTarget, { replace: true });
     }
   }, [navigate]);

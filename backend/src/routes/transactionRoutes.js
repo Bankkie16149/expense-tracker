@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const transactionController = require('../controllers/transactionController');
 const authMiddleware = require('../middleware/authMiddleware');
+const blockCompanyAdminPersonal = require('../middleware/blockCompanyAdminPersonal');
 
-router.use(authMiddleware);
+router.use(authMiddleware, blockCompanyAdminPersonal);
 
 // Get all transactions
 router.get('/', transactionController.getTransactions);

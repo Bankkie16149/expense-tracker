@@ -14,6 +14,8 @@ import {
   Wallet,
   Loader2,
   AlertTriangle,
+  Calendar,
+  Palette,
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import Layout from '../components/Layout';
@@ -28,13 +30,32 @@ const generateRandomPassword = () => {
   return out;
 };
 
+const COMPANY_THEME_PRESETS = [
+  { name: 'FinTrack Navy', color: '#003366' },
+  { name: 'Ocean Blue', color: '#0284c7' },
+  { name: 'Emerald', color: '#059669' },
+  { name: 'Teal', color: '#0d9488' },
+  { name: 'Indigo', color: '#4f46e5' },
+  { name: 'Crimson', color: '#be123c' },
+  { name: 'Amber', color: '#b45309' },
+  { name: 'Slate', color: '#1e293b' },
+];
+
+const toLocalISO = (dateObj) => {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
 const CompanyDashboard = () => {
   const navigate = useNavigate();
-  const { getMonthName, language } = useLanguage();
+  const { language } = useLanguage();
   const isThai = language === 'th';
 
-  const currentYear = new Date().getFullYear().toString();
-  const [filterMonth, setFilterMonth] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [activePreset, setActivePreset] = useState('all'); // 'today' | '7d' | 'month' | 'all' | 'custom'
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState(null);
 
@@ -47,22 +68,60 @@ const CompanyDashboard = () => {
   const [detailModal, setDetailModal] = useState(null); // { employee, summary, transactions }
   const [loadingDetail, setLoadingDetail] = useState(false);
 
+  // Company Theme Color Picker
+  const [showThemePanel, setShowThemePanel] = useState(false);
+  const [themeColor, setThemeColor] = useState('#003366');
+  const [savingTheme, setSavingTheme] = useState(false);
+
+  const buildDateQuery = useCallback(() => {
+    const params = new URLSearchParams();
+    if (startDate) params.set('startDate', startDate);
+    if (endDate) params.set('endDate', endDate);
+    const qs = params.toString();
+    return qs ? `?${qs}` : '';
+  }, [startDate, endDate]);
+
+  const applyDatePreset = (preset) => {
+    const now = new Date();
+    setActivePreset(preset);
+    if (preset === 'today') {
+      const today = toLocalISO(now);
+      setStartDate(today);
+      setEndDate(today);
+    } else if (preset === '7d') {
+      const from = new Date(now);
+      from.setDate(now.getDate() - 6);
+      setStartDate(toLocalISO(from));
+      setEndDate(toLocalISO(now));
+    } else if (preset === 'month') {
+      const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+      setStartDate(toLocalISO(firstDay));
+      setEndDate(toLocalISO(now));
+    } else {
+      setStartDate('');
+      setEndDate('');
+    }
+  };
+
   const loadOverview = useCallback(async () => {
     try {
       setLoading(true);
-      const query = filterMonth === 'all' ? '' : `?month=${filterMonth}&year=${currentYear}`;
+      const query = buildDateQuery();
       const res = await fetchWithAuth(`/api/company/overview${query}`);
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Failed to load company overview');
       }
       setOverview(data);
+      if (data?.company?.themeColor) {
+        setThemeColor(data.company.themeColor);
+      }
     } catch (err) {
       Swal.fire({ icon: 'error', title: isThai ? 'ไม่สามารถโหลดข้อมูลได้' : 'Error', text: err.message });
     } finally {
       setLoading(false);
     }
-  }, [filterMonth, currentYear, isThai]);
+  }, [buildDateQuery, isThai]);
 
   useEffect(() => {
     const user = (() => {
@@ -186,11 +245,45 @@ const CompanyDashboard = () => {
     }
   };
 
+  const handleSaveThemeColor = async () => {
+    setSavingTheme(true);
+    try {
+      const res = await fetchWithAuth('/api/company/theme', {
+        method: 'PUT',
+        body: JSON.stringify({ themeColor }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update theme');
+
+      // Update localStorage user & trigger ThemeContext live update
+      try {
+        const stored = JSON.parse(localStorage.getItem('user') || '{}');
+        stored.themeColor = data.themeColor;
+        if (stored.company) stored.company.themeColor = data.themeColor;
+        localStorage.setItem('user', JSON.stringify(stored));
+        window.dispatchEvent(new Event('userUpdated'));
+      } catch {}
+
+      setShowThemePanel(false);
+      Swal.fire({
+        icon: 'success',
+        title: isThai ? 'อัปเดตสีธีมองค์กรสำเร็จ' : 'Company Theme Updated',
+        text: isThai
+          ? 'สีธีมใหม่ถูกนำไปใช้กับบัญชีแอดมินและพนักงานทุกคนในบริษัทแล้ว'
+          : 'The new theme color has been applied to your company and all employees.',
+      });
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: 'Error', text: err.message });
+    } finally {
+      setSavingTheme(false);
+    }
+  };
+
   const openEmployeeDetail = async (emp) => {
     setLoadingDetail(true);
     setDetailModal({ employee: emp, summary: null, transactions: [] });
     try {
-      const query = filterMonth === 'all' ? '' : `?month=${filterMonth}&year=${currentYear}`;
+      const query = buildDateQuery();
       const res = await fetchWithAuth(`/api/company/employees/${emp.id}/transactions${query}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to load transactions');
@@ -218,20 +311,26 @@ const CompanyDashboard = () => {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <select
-            className="form-control"
-            style={{ width: 'auto', minWidth: '140px' }}
-            value={filterMonth}
-            onChange={(e) => setFilterMonth(e.target.value)}
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => setShowThemePanel(!showThemePanel)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}
           >
-            <option value="all">{isThai ? 'ทุกเดือน (ทั้งหมด)' : 'All Time'}</option>
-            {Array.from({ length: 12 }).map((_, i) => (
-              <option key={i} value={i.toString()}>
-                {getMonthName(i)} {currentYear}
-              </option>
-            ))}
-          </select>
-
+            <Palette size={17} />
+            <span>{isThai ? 'สีธีมองค์กร' : 'Theme Color'}</span>
+            <span
+              style={{
+                width: '14px',
+                height: '14px',
+                borderRadius: '50%',
+                background: themeColor,
+                border: '1px solid var(--border)',
+                display: 'inline-block',
+                flexShrink: 0,
+              }}
+            />
+          </button>
           <button
             type="button"
             className="btn btn-primary"
@@ -241,6 +340,171 @@ const CompanyDashboard = () => {
             <UserPlus size={17} />
             <span>{isThai ? 'เพิ่มพนักงาน' : 'Add Employee'}</span>
           </button>
+        </div>
+      </div>
+
+      {/* Company Theme Color Panel */}
+      {showThemePanel && (
+        <div className="card" style={{ marginBottom: '1.25rem', padding: '1.1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '7px' }}>
+                <Palette size={17} color="var(--primary-main)" />
+                <span>{isThai ? 'ปรับแต่งสีธีมของบริษัท' : 'Customize Company Theme Color'}</span>
+              </div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                {isThai
+                  ? 'เมื่อบันทึกแล้ว พนักงานทุกคนในบริษัทจะได้รับสีธีมนี้เหมือนกันโดยอัตโนมัติ'
+                  : 'All employees in your company will automatically use this theme color.'}
+              </div>
+            </div>
+            <button type="button" className="ft-modal-close-btn" onClick={() => setShowThemePanel(false)}>
+              <X size={18} />
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            {COMPANY_THEME_PRESETS.map((preset) => {
+              const selected = themeColor.toLowerCase() === preset.color.toLowerCase();
+              return (
+                <button
+                  key={preset.color}
+                  type="button"
+                  onClick={() => setThemeColor(preset.color)}
+                  title={preset.name}
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '50%',
+                    background: preset.color,
+                    border: selected ? '3px solid var(--text-main)' : '2px solid var(--border)',
+                    cursor: 'pointer',
+                    boxShadow: selected ? '0 0 0 2px var(--bg-card)' : 'none',
+                    transition: 'transform 0.15s ease',
+                  }}
+                />
+              );
+            })}
+
+            <label
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '5px 10px',
+                borderRadius: '999px',
+                border: '1px solid var(--border)',
+                background: 'var(--bg-body)',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="color"
+                value={themeColor}
+                onChange={(e) => setThemeColor(e.target.value)}
+                style={{ width: '22px', height: '22px', border: 'none', background: 'none', padding: 0, cursor: 'pointer' }}
+              />
+              <span>{themeColor.toUpperCase()}</span>
+            </label>
+
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={savingTheme}
+              onClick={handleSaveThemeColor}
+              style={{ marginLeft: 'auto', padding: '7px 16px', fontSize: '0.84rem' }}
+            >
+              {savingTheme ? (isThai ? 'กำลังบันทึก...' : 'Saving...') : isThai ? 'บันทึกสีธีม' : 'Save Theme'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Date Range Filter Bar */}
+      <div
+        className="card"
+        style={{
+          marginBottom: '1.25rem',
+          padding: '0.95rem 1.15rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '10px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-main)' }}>
+            <Calendar size={16} color="var(--primary-main)" />
+            <span>{isThai ? 'กรองตามช่วงวันที่' : 'Filter by Date Range'}</span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+            {[
+              { id: 'today', label: isThai ? 'วันนี้' : 'Today' },
+              { id: '7d', label: isThai ? '7 วันล่าสุด' : 'Last 7 Days' },
+              { id: 'month', label: isThai ? 'เดือนนี้' : 'This Month' },
+              { id: 'all', label: isThai ? 'ทั้งหมด' : 'All Time' },
+            ].map((p) => {
+              const isAct = activePreset === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => applyDatePreset(p.id)}
+                  style={{
+                    padding: '5px 12px',
+                    borderRadius: '999px',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: `1px solid ${isAct ? 'var(--primary-main)' : 'var(--border)'}`,
+                    background: isAct ? 'var(--primary-main)' : 'var(--bg-body)',
+                    color: isAct ? '#ffffff' : 'var(--text-muted)',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {p.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px', alignItems: 'end' }}>
+          <div className="ft-form-field">
+            <label className="form-label" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {isThai ? 'ตั้งแต่วันที่' : 'From Date'}
+            </label>
+            <input
+              type="date"
+              className="form-control"
+              value={startDate}
+              max={endDate || undefined}
+              data-empty={!startDate ? 'true' : 'false'}
+              data-placeholder={isThai ? 'เลือกวันเริ่มต้น' : 'Start date'}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+                setActivePreset('custom');
+              }}
+            />
+          </div>
+          <div className="ft-form-field">
+            <label className="form-label" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {isThai ? 'ถึงวันที่' : 'To Date'}
+            </label>
+            <input
+              type="date"
+              className="form-control"
+              value={endDate}
+              min={startDate || undefined}
+              data-empty={!endDate ? 'true' : 'false'}
+              data-placeholder={isThai ? 'เลือกวันสิ้นสุด' : 'End date'}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+                setActivePreset('custom');
+              }}
+            />
+          </div>
         </div>
       </div>
 

@@ -9,7 +9,8 @@ import {
   Calculator,
   Shield,
   Crown,
-  Building2
+  Building2,
+  User
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getCompanyAccess } from '../utils/companyFeatures';
@@ -82,55 +83,66 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
       </div>
       
       <ul className="nav-links">
-        <li className="nav-item">
-          <NavLink to="/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
-            <LayoutDashboard size={20} />
-            <span>{t('dashboard')}</span>
-          </NavLink>
-        </li>
-        <li className="nav-item">
-          <NavLink to="/add-transaction" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
-            <ArrowRightLeft size={20} />
-            <span>{t('transactions')}</span>
-          </NavLink>
-        </li>
-        <li className="nav-item">
-          <NavLink to="/history" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
-            <HistoryIcon size={20} />
-            <span>{t('history')}</span>
-          </NavLink>
-        </li>
-        {access.isCompanyAdmin && (
-          <li className="nav-item">
-            <NavLink to="/company" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
-              <Building2 size={20} />
-              <span>{language === 'th' ? 'จัดการบริษัท' : 'Company Portal'}</span>
-            </NavLink>
-          </li>
-        )}
-        {isAdmin && (
-          <li className="nav-item">
-            <NavLink to="/admin" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
-              <Shield size={20} />
-              <span>{language === 'th' ? 'แอดมิน แดชบอร์ด' : 'Admin Dashboard'}</span>
-            </NavLink>
-          </li>
-        )}
-        {access.canUseSavings && (
-          <li className="nav-item">
-            <NavLink to="/savings" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
-              <PiggyBank size={20} />
-              <span>{language === 'th' ? 'การออม' : 'Savings'}</span>
-            </NavLink>
-          </li>
-        )}
-        {access.canUseCoPay && (
-          <li className="nav-item">
-            <NavLink to="/calculator" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
-              <img src="/thai-chuy-thai.png" alt="Thai Chuy Thai" style={{ width: '1.25em', height: '1.25em', objectFit: 'contain' }} />
-              <span>{language === 'th' ? 'ไทยช่วยไทย' : 'Co-Pay'}</span>
-            </NavLink>
-          </li>
+        {access.isCompanyAdmin ? (
+          <>
+            <li className="nav-item">
+              <NavLink to="/company" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                <Building2 size={20} />
+                <span>{language === 'th' ? 'จัดการบริษัท & พนักงาน' : 'Company Portal'}</span>
+              </NavLink>
+            </li>
+            <li className="nav-item">
+              <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                <User size={20} />
+                <span>{language === 'th' ? 'โปรไฟล์ & ตั้งค่า' : 'Profile & Settings'}</span>
+              </NavLink>
+            </li>
+          </>
+        ) : (
+          <>
+            <li className="nav-item">
+              <NavLink to="/dashboard" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                <LayoutDashboard size={20} />
+                <span>{t('dashboard')}</span>
+              </NavLink>
+            </li>
+            <li className="nav-item">
+              <NavLink to="/add-transaction" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                <ArrowRightLeft size={20} />
+                <span>{t('transactions')}</span>
+              </NavLink>
+            </li>
+            <li className="nav-item">
+              <NavLink to="/history" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                <HistoryIcon size={20} />
+                <span>{t('history')}</span>
+              </NavLink>
+            </li>
+            {isAdmin && (
+              <li className="nav-item">
+                <NavLink to="/admin" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                  <Shield size={20} />
+                  <span>{language === 'th' ? 'แอดมิน แดชบอร์ด' : 'Admin Dashboard'}</span>
+                </NavLink>
+              </li>
+            )}
+            {access.canUseSavings && (
+              <li className="nav-item">
+                <NavLink to="/savings" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                  <PiggyBank size={20} />
+                  <span>{language === 'th' ? 'การออม' : 'Savings'}</span>
+                </NavLink>
+              </li>
+            )}
+            {access.canUseCoPay && (
+              <li className="nav-item">
+                <NavLink to="/calculator" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setIsOpen && setIsOpen(false)}>
+                  <img src="/thai-chuy-thai.png" alt="Thai Chuy Thai" style={{ width: '1.25em', height: '1.25em', objectFit: 'contain' }} />
+                  <span>{language === 'th' ? 'ไทยช่วยไทย' : 'Co-Pay'}</span>
+                </NavLink>
+              </li>
+            )}
+          </>
         )}
       </ul>
 

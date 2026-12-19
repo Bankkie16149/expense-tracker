@@ -77,6 +77,46 @@ const BottomNav = ({ onMenuClick }) => {
     return <Layers size={20} />;
   };
 
+  // Dedicated Organization Portal BottomNav for Company Admins (only Company + Profile)
+  if (access.isCompanyAdmin) {
+    return (
+      <nav
+        className="mobile-bottom-nav"
+        aria-label="Company Mobile Navigation"
+        style={{ gridTemplateColumns: '1fr 1fr' }}
+      >
+        <NavLink
+          to="/company"
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
+          <div className="bottom-nav-icon">
+            <Building2 size={20} />
+          </div>
+          <span className="bottom-nav-label">{language === 'th' ? 'องค์กร' : 'Company'}</span>
+        </NavLink>
+
+        <NavLink
+          to="/profile"
+          className={({ isActive }) => `bottom-nav-item ${isActive ? 'active' : ''}`}
+        >
+          <div className="bottom-nav-icon">
+            {profilePic && !avatarError ? (
+              <img
+                src={profilePic}
+                alt={user?.name || 'Profile'}
+                className="bottom-nav-avatar"
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              <User size={20} />
+            )}
+          </div>
+          <span className="bottom-nav-label">{language === 'th' ? 'โปรไฟล์' : 'Profile'}</span>
+        </NavLink>
+      </nav>
+    );
+  }
+
   return (
     <>
       <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">

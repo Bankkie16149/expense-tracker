@@ -18,7 +18,8 @@ import {
   ArrowDownRight, 
   Edit3,
   Calendar,
-  Layers
+  Layers,
+  Building2
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -226,21 +227,55 @@ const Profile = () => {
           <h2 className="profile-user-name">{user?.name || 'User'}</h2>
           <p className="profile-user-email">{user?.email || 'user@example.com'}</p>
 
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '1rem' }}>
-            {isAdmin ? (
-              <span className="profile-badge-tier profile-badge-admin">
-                <Shield size={12} />
-                ADMINISTRATOR
-              </span>
-            ) : isPro ? (
-              <span className="profile-badge-tier profile-badge-pro">
-                <Sparkles size={12} />
-                PRO MEMBER
-              </span>
-            ) : (
-              <span className="profile-badge-tier profile-badge-free">
-                STANDARD MEMBER
-              </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', marginBottom: '1rem' }}>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+              {isAdmin ? (
+                <span className="profile-badge-tier profile-badge-admin">
+                  <Shield size={12} />
+                  ADMINISTRATOR
+                </span>
+              ) : user?.role === 'COMPANY_ADMIN' ? (
+                <span className="profile-badge-tier profile-badge-pro">
+                  <Building2 size={12} />
+                  ENTERPRISE ADMIN
+                </span>
+              ) : user?.role === 'EMPLOYEE' && user?.companyId ? (
+                <span className="profile-badge-tier profile-badge-pro">
+                  <Building2 size={12} />
+                  ENTERPRISE EMPLOYEE
+                </span>
+              ) : isPro ? (
+                <span className="profile-badge-tier profile-badge-pro">
+                  <Sparkles size={12} />
+                  PRO MEMBER
+                </span>
+              ) : (
+                <span className="profile-badge-tier profile-badge-free">
+                  STANDARD MEMBER
+                </span>
+              )}
+            </div>
+
+            {user?.company?.name && (
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '5px 12px',
+                  borderRadius: '999px',
+                  background: 'var(--bg-body)',
+                  border: '1px solid var(--border)',
+                  fontSize: '0.8rem',
+                  color: 'var(--text-muted)',
+                  fontWeight: 500,
+                }}
+              >
+                <Building2 size={14} color="var(--primary-main)" style={{ flexShrink: 0 }} />
+                <span>
+                  Organized by <strong style={{ color: 'var(--text-main)' }}>{user.company.name}</strong>
+                </span>
+              </div>
             )}
           </div>
 

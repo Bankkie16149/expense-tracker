@@ -386,28 +386,48 @@ const CompanyDashboard = () => {
               );
             })}
 
-            <label
+            <div
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '8px',
-                padding: '5px 10px',
+                padding: '4px 10px',
                 borderRadius: '999px',
                 border: '1px solid var(--border)',
                 background: 'var(--bg-body)',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
               }}
             >
               <input
                 type="color"
-                value={themeColor}
+                value={/^#[0-9A-Fa-f]{6}$/.test(themeColor) ? themeColor : '#003366'}
                 onChange={(e) => setThemeColor(e.target.value)}
-                style={{ width: '22px', height: '22px', border: 'none', background: 'none', padding: 0, cursor: 'pointer' }}
+                aria-label="Pick company theme color"
+                style={{ width: '24px', height: '24px', border: 'none', background: 'none', padding: 0, cursor: 'pointer', flexShrink: 0 }}
               />
-              <span>{themeColor.toUpperCase()}</span>
-            </label>
+              <input
+                type="text"
+                value={themeColor}
+                maxLength={7}
+                placeholder="#003366"
+                onChange={(e) => {
+                  let val = e.target.value.trim();
+                  if (val && !val.startsWith('#')) val = `#${val}`;
+                  if (/^#?[0-9A-Fa-f]{0,6}$/.test(val)) {
+                    setThemeColor(val.toUpperCase());
+                  }
+                }}
+                style={{
+                  width: '78px',
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'var(--text-main)',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                  fontFamily: 'monospace',
+                  outline: 'none',
+                }}
+              />
+            </div>
 
             <button
               type="button"

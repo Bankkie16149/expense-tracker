@@ -153,7 +153,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
               {access.isCompanyAdmin ? 'Enterprise Admin' : 'Enterprise Member'}
             </h4>
             <p style={{ opacity: 0.9, fontSize: '0.75rem', color: '#fff', margin: 0 }}>
-              {access.companyName || (language === 'th' ? 'บัญชีองค์กร' : 'Organization Account')}
+              {access.companyName ? `Organized by ${access.companyName}` : (language === 'th' ? 'บัญชีองค์กร' : 'Organization Account')}
             </p>
           </div>
         ) : !isPro && !isAdmin ? (

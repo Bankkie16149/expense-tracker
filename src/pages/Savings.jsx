@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getCompanyAccess } from '../utils/companyFeatures';
 import { fetchWithAuth } from '../utils/api';
 import { PlusCircle, Target, ArrowUpRight, Loader2, Edit, Trash2, CheckCircle2 } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -13,7 +14,7 @@ const Savings = () => {
   const [loading, setLoading] = useState(true);
 
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isAuthorized = Boolean(user?.isPro || user?.isAdmin);
+  const isAuthorized = getCompanyAccess(user).canUseSavings;
 
   useEffect(() => {
     if (!isAuthorized) {

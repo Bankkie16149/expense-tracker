@@ -1,0 +1,6 @@
+{
+  "coPayEnabled": false,
+  "coPayWarningText": "โครงการนี้ได้สิ้นสุดลงแล้ว ขอขอบคุณที่ใช้บริการของเราในการคำนวณ",
+  "transitEnabled": true,
+  "transitFareMode": "separate"
+}

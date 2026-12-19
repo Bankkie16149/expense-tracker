@@ -30,6 +30,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchWithAuth } from '../utils/api';
 import { useTransactions } from '../hooks/useTransactions';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getCompanyAccess } from '../utils/companyFeatures';
 import Swal from 'sweetalert2';
 import { notifyUser } from '../utils/notifications';
 
@@ -96,7 +97,11 @@ const AddTransaction = () => {
     }
   });
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isPro = Boolean(user?.isPro || user?.isAdmin);
+  const access = getCompanyAccess(user);
+  const isPro = access.isEnterpriseUser ? access.canUseTransit : Boolean(user?.isPro || user?.isAdmin);
+  const canUseCoPay = access.canUseCoPay;
+  const canUseCoffee = access.canUseCoffee;
+  const canUseTransit = access.canUseTransit;
 
   useEffect(() => {
     const syncSettings = () => {
@@ -172,13 +177,17 @@ const AddTransaction = () => {
       .catch(err => console.error('Error fetching categories:', err));
   }, []);
   const rawExpenseCategories = categories.expense.length > 0 ? categories.expense : ['อาหาร', 'ค่ากาแฟ', 'ค่ารถไฟฟ้า', 'เดินทาง', 'ที่พัก/บ้าน'];
-  const expenseCategories = coPaySettings.transitEnabled
-    ? rawExpenseCategories
-    : rawExpenseCategories.filter(cat => cat !== 'ค่ารถไฟฟ้า');
+  const allowTransitCategory = coPaySettings.transitEnabled && (!access.isEnterpriseUser || canUseTransit);
+  const allowCoffeeCategory = !access.isEnterpriseUser || canUseCoffee;
+  const expenseCategories = rawExpenseCategories.filter((cat) => {
+    if (cat === 'ค่ารถไฟฟ้า' && !allowTransitCategory) return false;
+    if ((cat === 'ค่ากาแฟ' || cat.toLowerCase() === 'coffee') && !allowCoffeeCategory) return false;
+    return true;
+  });
   const incomeCategories = categories.income;
 
-  const isCoffeeCategory = isExpense && (category === 'ค่ากาแฟ' || category.toLowerCase() === 'coffee');
-  const isTransitCategory = isExpense && coPaySettings.transitEnabled && category === 'ค่ารถไฟฟ้า';
+  const isCoffeeCategory = isExpense && allowCoffeeCategory && (category === 'ค่ากาแฟ' || category.toLowerCase() === 'coffee');
+  const isTransitCategory = isExpense && allowTransitCategory && category === 'ค่ารถไฟฟ้า';
   const isTransitLocked = isTransitCategory && isPro;
 
   const allTransitLines = Object.values(transitNetwork.lines || TRANSIT_LINES).flat();
@@ -485,7 +494,7 @@ const AddTransaction = () => {
               )}
             </div>
 
-            {isExpense && isPro && (
+            {isExpense && canUseCoPay && (
               <div
                 style={{
                   margin: '1rem 0',
@@ -601,7 +610,7 @@ const AddTransaction = () => {
               </div>
             )}
             
-            {!isExpense && isPro && (
+            {!isExpense && canUseCoPay && (
               <div style={{ margin: '1rem 0', padding: '1rem', border: '1px solid transparent', visibility: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

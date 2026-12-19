@@ -58,10 +58,13 @@ const Login = () => {
     const url = isLogin ? `${API_BASE_URL}/api/auth/login` : `${API_BASE_URL}/api/auth/register`;
     
     try {
+      const payload = isLogin
+        ? { identifier: formData.email.trim(), email: formData.email.trim(), password: formData.password }
+        : formData;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(payload)
       });
       
       const data = await res.json();
@@ -74,7 +77,8 @@ const Login = () => {
       localStorage.setItem('user', JSON.stringify(data.user));
       window.dispatchEvent(new Event('userUpdated'));
       const searchParams = new URLSearchParams(window.location.search);
-      const redirectTarget = searchParams.get('redirect') ? decodeURIComponent(searchParams.get('redirect')) : '/dashboard';
+      const defaultPath = data.user?.role === 'COMPANY_ADMIN' ? '/company' : '/dashboard';
+      const redirectTarget = searchParams.get('redirect') ? decodeURIComponent(searchParams.get('redirect')) : defaultPath;
       navigate(redirectTarget, { replace: true });
     } catch (err) {
       setError(err.message);
@@ -131,11 +135,11 @@ const Login = () => {
             
             <div className="auth-form-group">
               <div className="auth-input-wrapper">
-                <Mail size={20} className="auth-icon" />
+                {isLogin ? <User size={20} className="auth-icon" /> : <Mail size={20} className="auth-icon" />}
                 <input 
-                  type="email" 
+                  type={isLogin ? 'text' : 'email'}
                   className="auth-input"
-                  placeholder="Email address" 
+                  placeholder={isLogin ? 'Email or Username' : 'Email address'}
                   required 
                   value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}

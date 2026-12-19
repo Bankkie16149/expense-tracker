@@ -10,8 +10,13 @@ datasource db {
 model User {
   id                   Int                  @id @default(autoincrement())
   email                String               @unique
+  username             String?              @unique
   name                 String?
   password             String
+  role                 String               @default("USER") // "SUPER_ADMIN" | "COMPANY_ADMIN" | "EMPLOYEE" | "USER"
+  isActive             Boolean              @default(true)
+  companyId            Int?
+  company              Company?             @relation(fields: [companyId], references: [id], onDelete: SetNull)
   profilePic           String?              @db.Text
   isPro                Boolean              @default(false)
   notifyEmail          Boolean              @default(true)
@@ -192,4 +197,40 @@ model TransitInterchange {
   updatedAt       DateTime @updatedAt
 
   @@unique([fromLineId, fromStationCode, toLineId, toStationCode])
+}
+
+model Company {
+  id              Int      @id @default(autoincrement())
+  name            String
+  address         String   @db.Text
+  maxEmployees    Int      @default(10)
+  contactName     String?
+  contactEmail    String?
+  contactPhone    String?
+  isActive        Boolean  @default(true)
+  featureSavings  Boolean  @default(true)
+  featureCoPay    Boolean  @default(true)
+  featureTransit  Boolean  @default(true)
+  featureCoffee   Boolean  @default(true)
+  users           User[]
+  requests        EnterpriseRequest[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model EnterpriseRequest {
+  id                Int      @id @default(autoincrement())
+  companyName       String
+  contactName       String
+  contactEmail      String
+  contactPhone      String?
+  employeeCount     Int      @default(10)
+  address           String   @db.Text
+  note              String?  @db.Text
+  status            String   @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
+  approvedCompanyId Int?
+  approvedCompany   Company? @relation(fields: [approvedCompanyId], references: [id], onDelete: SetNull)
+  requesterUserId   Int?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 }

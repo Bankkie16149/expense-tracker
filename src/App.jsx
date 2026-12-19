@@ -13,6 +13,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import AdminUserTransactions from './pages/AdminUserTransactions';
 import AdminAds from './pages/AdminAds';
 import AdminChat from './pages/AdminChat';
+import CompanyDashboard from './pages/CompanyDashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 import { LanguageProvider } from './contexts/LanguageContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -58,6 +59,7 @@ function App() {
           <Route path="/admin/ads" element={<ProtectedRoute><AdminAds /></ProtectedRoute>} />
           <Route path="/admin/chat" element={<ProtectedRoute><AdminChat /></ProtectedRoute>} />
           <Route path="/admin/users/:id" element={<ProtectedRoute><AdminUserTransactions /></ProtectedRoute>} />
+          <Route path="/company" element={<ProtectedRoute><CompanyDashboard /></ProtectedRoute>} />
           {/* Redirect unknown routes to dashboard or login */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

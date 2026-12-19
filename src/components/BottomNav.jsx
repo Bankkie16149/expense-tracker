@@ -11,9 +11,11 @@ import {
   Layers,
   Calculator,
   ChevronRight,
-  X
+  X,
+  Building2
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getCompanyAccess } from '../utils/companyFeatures';
 import ProUpgradeModal from './ProUpgradeModal';
 
 const BottomNav = ({ onMenuClick }) => {
@@ -59,18 +61,19 @@ const BottomNav = ({ onMenuClick }) => {
     };
   }, []);
 
-  const isAdmin = Boolean(user?.isAdmin);
-  const isPro = Boolean(user?.isPro);
-  const isProOrAdmin = isPro || isAdmin;
+  const access = getCompanyAccess(user);
+  const isAdmin = access.isSuperAdmin;
+  const hasTools = access.canUseSavings || access.canUseCoPay || isAdmin || access.isCompanyAdmin;
 
   // Active check for tools
-  const isToolsActive = ['/savings', '/calculator', '/admin'].includes(location.pathname);
+  const isToolsActive = ['/savings', '/calculator', '/admin', '/company'].includes(location.pathname);
 
   // Dynamic icon for tools tab based on current route
   const renderToolsIcon = () => {
     if (location.pathname === '/savings') return <PiggyBank size={20} />;
     if (location.pathname === '/calculator') return <Calculator size={20} />;
     if (location.pathname === '/admin') return <Shield size={20} />;
+    if (location.pathname === '/company') return <Building2 size={20} />;
     return <Layers size={20} />;
   };
 
@@ -113,8 +116,8 @@ const BottomNav = ({ onMenuClick }) => {
           </div>
         </NavLink>
 
-        {/* 4. Tools (Savings + Thai Chuy Thai for PRO/Admin) OR Upgrade PRO (for Standard User) */}
-        {isProOrAdmin ? (
+        {/* 4. Tools (Savings / Co-Pay / Company / Admin) OR Upgrade PRO (for Standard Non-Enterprise User) */}
+        {hasTools ? (
           <button 
             type="button"
             onClick={() => setShowToolsSheet(!showToolsSheet)}
@@ -130,12 +133,14 @@ const BottomNav = ({ onMenuClick }) => {
                 ? (language === 'th' ? 'การออม' : 'Savings')
                 : location.pathname === '/calculator'
                 ? (language === 'th' ? 'ไทยช่วยไทย' : 'Co-Pay')
+                : location.pathname === '/company'
+                ? (language === 'th' ? 'บริษัท' : 'Company')
                 : location.pathname === '/admin'
                 ? 'Admin'
                 : (language === 'th' ? 'เครื่องมือ' : 'Tools')}
             </span>
           </button>
-        ) : (
+        ) : !access.isEnterpriseUser ? (
           <button 
             type="button"
             onClick={() => {
@@ -153,6 +158,8 @@ const BottomNav = ({ onMenuClick }) => {
               {language === 'th' ? 'อัปเกรด PRO' : 'Upgrade'}
             </span>
           </button>
+        ) : (
+          <div className="bottom-nav-item" style={{ visibility: 'hidden', pointerEvents: 'none' }} aria-hidden="true" />
         )}
 
         {/* 5. Profile */}
@@ -178,8 +185,8 @@ const BottomNav = ({ onMenuClick }) => {
         </NavLink>
       </nav>
 
-      {/* Tools Bottom Sheet Menu for Pro / Admin */}
-      {showToolsSheet && isProOrAdmin && (
+      {/* Tools Bottom Sheet Menu */}
+      {showToolsSheet && hasTools && (
         <>
           <div 
             className="bottom-sheet-backdrop" 
@@ -203,39 +210,57 @@ const BottomNav = ({ onMenuClick }) => {
             </div>
 
             <div className="bottom-sheet-body">
-              {/* Tool 1: Savings */}
-              <NavLink 
-                to="/savings" 
-                className={({ isActive }) => `bottom-sheet-item ${isActive ? 'active' : ''}`}
-                onClick={() => setShowToolsSheet(false)}
-              >
-                <div className="sheet-item-icon" style={{ background: 'rgba(0, 168, 232, 0.12)', color: '#00A8E8' }}>
-                  <PiggyBank size={22} />
-                </div>
-                <div className="sheet-item-text">
-                  <strong>{language === 'th' ? 'การออมเงิน (Savings)' : 'Savings Goals'}</strong>
-                  <p>{language === 'th' ? 'ตั้งเป้าหมายและบันทึกเงินออมส่วนตัว' : 'Track and manage your savings goals'}</p>
-                </div>
-                <ChevronRight size={18} color="var(--text-muted)" />
-              </NavLink>
+              {access.isCompanyAdmin && (
+                <NavLink 
+                  to="/company" 
+                  className={({ isActive }) => `bottom-sheet-item ${isActive ? 'active' : ''}`}
+                  onClick={() => setShowToolsSheet(false)}
+                >
+                  <div className="sheet-item-icon" style={{ background: 'rgba(0, 51, 102, 0.12)', color: 'var(--primary-main)' }}>
+                    <Building2 size={22} />
+                  </div>
+                  <div className="sheet-item-text">
+                    <strong>{language === 'th' ? 'จัดการบริษัท & พนักงาน' : 'Company Portal'}</strong>
+                    <p>{language === 'th' ? 'ภาพรวมรายรับ-รายจ่ายบริษัทและจัดการพนักงาน' : 'Company overview & employee management'}</p>
+                  </div>
+                  <ChevronRight size={18} color="var(--text-muted)" />
+                </NavLink>
+              )}
 
-              {/* Tool 2: Thai Chuy Thai Co-Pay Calculator */}
-              <NavLink 
-                to="/calculator" 
-                className={({ isActive }) => `bottom-sheet-item ${isActive ? 'active' : ''}`}
-                onClick={() => setShowToolsSheet(false)}
-              >
-                <div className="sheet-item-icon" style={{ background: 'rgba(39, 174, 96, 0.12)' }}>
-                  <img src="/thai-chuy-thai.png" alt="Thai Chuy Thai" style={{ width: '22px', height: '22px', objectFit: 'contain' }} />
-                </div>
-                <div className="sheet-item-text">
-                  <strong>{language === 'th' ? 'เครื่องมือคำนวณไทยช่วยไทย' : 'Thai Chuy Thai Co-Pay'}</strong>
-                  <p>{language === 'th' ? 'คำนวณสัดส่วนเงินรัฐช่วยจ่าย 60% (สูงสุด 200 บาท)' : 'Calculate government co-pay benefit'}</p>
-                </div>
-                <ChevronRight size={18} color="var(--text-muted)" />
-              </NavLink>
+              {access.canUseSavings && (
+                <NavLink 
+                  to="/savings" 
+                  className={({ isActive }) => `bottom-sheet-item ${isActive ? 'active' : ''}`}
+                  onClick={() => setShowToolsSheet(false)}
+                >
+                  <div className="sheet-item-icon" style={{ background: 'rgba(0, 168, 232, 0.12)', color: '#00A8E8' }}>
+                    <PiggyBank size={22} />
+                  </div>
+                  <div className="sheet-item-text">
+                    <strong>{language === 'th' ? 'การออมเงิน (Savings)' : 'Savings Goals'}</strong>
+                    <p>{language === 'th' ? 'ตั้งเป้าหมายและบันทึกเงินออมส่วนตัว' : 'Track and manage your savings goals'}</p>
+                  </div>
+                  <ChevronRight size={18} color="var(--text-muted)" />
+                </NavLink>
+              )}
 
-              {/* Tool 3: Admin Hub (If Admin) */}
+              {access.canUseCoPay && (
+                <NavLink 
+                  to="/calculator" 
+                  className={({ isActive }) => `bottom-sheet-item ${isActive ? 'active' : ''}`}
+                  onClick={() => setShowToolsSheet(false)}
+                >
+                  <div className="sheet-item-icon" style={{ background: 'rgba(39, 174, 96, 0.12)' }}>
+                    <img src="/thai-chuy-thai.png" alt="Thai Chuy Thai" style={{ width: '22px', height: '22px', objectFit: 'contain' }} />
+                  </div>
+                  <div className="sheet-item-text">
+                    <strong>{language === 'th' ? 'เครื่องมือคำนวณไทยช่วยไทย' : 'Thai Chuy Thai Co-Pay'}</strong>
+                    <p>{language === 'th' ? 'คำนวณสัดส่วนเงินรัฐช่วยจ่าย 60% (สูงสุด 200 บาท)' : 'Calculate government co-pay benefit'}</p>
+                  </div>
+                  <ChevronRight size={18} color="var(--text-muted)" />
+                </NavLink>
+              )}
+
               {isAdmin && (
                 <NavLink 
                   to="/admin" 

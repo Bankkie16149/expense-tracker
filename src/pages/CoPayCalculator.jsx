@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { useLanguage } from '../contexts/LanguageContext';
+import { getCompanyAccess } from '../utils/companyFeatures';
 import { fetchWithAuth } from '../utils/api';
 import { AlertTriangle } from 'lucide-react';
 import '../index.css'; // Uses existing styles
@@ -24,7 +25,7 @@ const CoPayCalculator = () => {
   });
 
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isAuthorized = Boolean(user?.isPro || user?.isAdmin);
+  const isAuthorized = getCompanyAccess(user).canUseCoPay;
 
   useEffect(() => {
     const syncSettings = () => {

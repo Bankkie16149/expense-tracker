@@ -10,17 +10,43 @@ const getAdminEmail = () => process.env.ADMIN_EMAIL;
 const formatUser = (u) => {
   if (!u) return null;
   const adminEmail = getAdminEmail();
+  const isSuperAdmin = Boolean(adminEmail && u.email === adminEmail);
+  const resolvedRole = isSuperAdmin ? 'SUPER_ADMIN' : (u.role || 'USER');
+  const companyData = u.company
+    ? {
+        id: u.company.id,
+        name: u.company.name,
+        address: u.company.address,
+        maxEmployees: u.company.maxEmployees,
+        themeColor: u.company.themeColor || '#003366',
+        isActive: u.company.isActive,
+        features: {
+          savings: Boolean(u.company.featureSavings),
+          coPay: Boolean(u.company.featureCoPay),
+          transit: Boolean(u.company.featureTransit),
+          coffee: Boolean(u.company.featureCoffee),
+        },
+      }
+    : null;
+
   return {
     id: u.id,
     email: u.email,
+    username: u.username || null,
     name: u.name,
+    role: resolvedRole,
+    isActive: u.isActive !== undefined ? Boolean(u.isActive) : true,
     isPro: u.isPro,
-    isAdmin: Boolean(adminEmail && u.email === adminEmail),
+    isAdmin: isSuperAdmin,
+    isCompanyAdmin: resolvedRole === 'COMPANY_ADMIN' && Boolean(u.companyId),
+    isEmployee: resolvedRole === 'EMPLOYEE' && Boolean(u.companyId),
+    companyId: u.companyId || null,
+    company: companyData,
     profilePic: u.profilePic,
     hasSetPrefs: u.hasSetPrefs,
     notifyEmail: u.notifyEmail,
     notifyInApp: u.notifyInApp,
-    themeColor: u.themeColor,
+    themeColor: (u.company && u.company.themeColor) ? u.company.themeColor : u.themeColor,
     customLogoUrl: u.customLogoUrl,
     customAppName: u.customAppName,
     proStatus: u.proStatus,
@@ -55,19 +81,45 @@ const authController = {
 
   async login(req, res, next) {
     try {
-      const { email, password } = req.body;
-      
-      const user = await prisma.user.findUnique({ where: { email } });
+      const { email, username, identifier, password } = req.body;
+      const loginId = (identifier || email || username || '').trim();
+
+      if (!loginId || !password) {
+        return res.status(400).json({ message: 'กรุณากรอกอีเมล/ชื่อผู้ใช้ และรหัสผ่าน' });
+      }
+
+      const user = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: { equals: loginId, mode: 'insensitive' } },
+            { username: { equals: loginId, mode: 'insensitive' } },
+          ],
+        },
+        include: { company: true },
+      });
+
       if (!user) {
-        return res.status(401).json({ message: 'Email or password is wrong' });
+        return res.status(401).json({ message: 'Email/Username or password is wrong' });
+      }
+
+      if (user.isActive === false) {
+        return res.status(403).json({ message: 'บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อผู้ดูแลระบบ' });
+      }
+
+      if (user.companyId && user.company && user.company.isActive === false) {
+        return res.status(403).json({ message: 'บัญชีองค์กรของคุณถูกระงับการใช้งานชั่วคราว กรุณาติดต่อผู้ดูแลระบบ' });
       }
 
       const isMatch = await bcrypt.compare(password, user.password);
       if (!isMatch) {
-        return res.status(401).json({ message: 'Email or password is wrong' });
+        return res.status(401).json({ message: 'Email/Username or password is wrong' });
       }
 
-      const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
+      const token = jwt.sign(
+        { id: user.id, role: user.role, companyId: user.companyId || null },
+        process.env.JWT_SECRET,
+        { expiresIn: '7d' }
+      );
       res.json({ token, user: formatUser(user) });
     } catch (error) {
       next(error);
@@ -237,9 +289,15 @@ const authController = {
       if (!req.user || !req.user.id) {
         return res.status(401).json({ message: 'Unauthorized' });
       }
-      const user = await prisma.user.findUnique({ where: { id: req.user.id } });
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        include: { company: true },
+      });
       if (!user) {
         return res.status(404).json({ message: 'User not found' });
+      }
+      if (user.isActive === false) {
+        return res.status(403).json({ message: 'บัญชีนี้ถูกระงับการใช้งาน' });
       }
       res.json({ user: formatUser(user) });
     } catch (error) {

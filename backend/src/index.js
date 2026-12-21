@@ -30,9 +30,13 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const cronRoutes = require('./routes/cronRoutes');
 const transitRoutes = require('./routes/transitRoutes');
+const enterpriseRoutes = require('./routes/enterpriseRoutes');
+const companyRoutes = require('./routes/companyRoutes');
 const adminController = require('./controllers/adminController');
 const authenticate = require('./middleware/authMiddleware');
 const adminMiddleware = require('./middleware/adminMiddleware');
+const requireCompanyFeature = require('./middleware/requireCompanyFeature');
+const blockCompanyAdminPersonal = require('./middleware/blockCompanyAdminPersonal');
 const { initCronJobs } = require('./services/cronJobs');
 const { initSocket } = require('./socket');
 const auditMiddleware = require('./middleware/auditMiddleware');
@@ -47,10 +51,16 @@ const PORT = process.env.PORT || 5001;
 app.set('trust proxy', 1);
 
 // Security Middleware
-app.use(helmet());
+app.use(helmet({
+  hsts: process.env.NODE_ENV === 'production',
+  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
 
 const corsOptions = {
-  origin: process.env.FRONTEND_URL ? [process.env.FRONTEND_URL, 'http://localhost:3000', 'http://localhost:5173'] : '*',
+  origin: process.env.FRONTEND_URL
+    ? [process.env.FRONTEND_URL, 'http://localhost:3000', 'http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173']
+    : '*',
   credentials: true
 };
 app.use(cors(corsOptions));
@@ -94,8 +104,10 @@ app.use(auditMiddleware);
 app.use('/api/auth', authRoutes);
 app.use('/api/categories', categoryRoutes);
 app.use('/api/transactions', transactionRoutes);
-app.use('/api/savings', authenticate, savingsRoutes);
+app.use('/api/savings', authenticate, blockCompanyAdminPersonal, requireCompanyFeature('featureSavings'), savingsRoutes);
 app.use('/api/admin', authenticate, adminMiddleware, adminRoutes);
+app.use('/api/enterprise', enterpriseRoutes);
+app.use('/api/company', companyRoutes);
 app.use('/api/ads', adRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/chat', authenticate, chatRoutes);

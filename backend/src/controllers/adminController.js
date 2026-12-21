@@ -1,29 +1,38 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcrypt');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const prisma = new PrismaClient();
-const SETTINGS_FILE = path.join(__dirname, '../db/systemSettings.json');
+const SETTINGS_FILE = path.join(os.tmpdir(), 'fintrack-system-settings.json');
+let memorySettingsCache = null;
 
 const readLocalSettings = () => {
+  if (memorySettingsCache) return memorySettingsCache;
   try {
     if (fs.existsSync(SETTINGS_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
-      return {
+      memorySettingsCache = {
         coPayEnabled: parsed.coPayEnabled !== undefined ? Boolean(parsed.coPayEnabled) : true,
         coPayWarningText: parsed.coPayWarningText || '',
         transitEnabled: parsed.transitEnabled !== undefined ? Boolean(parsed.transitEnabled) : true,
         transitFareMode: parsed.transitFareMode === 'separate' ? 'separate' : 'combined'
       };
+      return memorySettingsCache;
     }
   } catch (e) {}
   return { coPayEnabled: true, coPayWarningText: '', transitEnabled: true, transitFareMode: 'combined' };
 };
 
 const writeLocalSettings = (data) => {
+  memorySettingsCache = data;
   try {
-    fs.writeFileSync(SETTINGS_FILE, JSON.stringify(data, null, 2), 'utf8');
+    const serialized = JSON.stringify(data, null, 2);
+    if (fs.existsSync(SETTINGS_FILE) && fs.readFileSync(SETTINGS_FILE, 'utf8') === serialized) {
+      return;
+    }
+    fs.writeFileSync(SETTINGS_FILE, serialized, 'utf8');
   } catch (e) {}
 };
 

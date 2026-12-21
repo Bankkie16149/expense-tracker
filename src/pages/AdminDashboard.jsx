@@ -5,13 +5,15 @@ import { fetchWithAuth } from '../utils/api';
 import { useLanguage } from '../contexts/LanguageContext';
 import { Trash2, Edit, Plus, Eye, Check, X, UserPlus, Megaphone, MessageSquare, SlidersHorizontal, AlertTriangle, TrainFront } from 'lucide-react';
 import Layout from '../components/Layout';
-import FinTrackLoader from '../components/FinTrackLoader';
+import AdminEnterprisePanel from '../components/AdminEnterprisePanel';
 import Swal from 'sweetalert2';
 import '../index.css';
 
 const AdminDashboard = () => {
   const [users, setUsers] = useState([]);
   const [proRequests, setProRequests] = useState([]);
+  const [enterpriseRequests, setEnterpriseRequests] = useState([]);
+  const [enterpriseCompanies, setEnterpriseCompanies] = useState([]);
   const [activeTab, setActiveTab] = useState('users');
   const [loading, setLoading] = useState(true);
   const [showCoPayPanel, setShowCoPayPanel] = useState(false);
@@ -70,10 +72,34 @@ const AdminDashboard = () => {
       navigate('/');
     } else {
       loadSystemSettings();
+      loadEnterpriseData(false);
       if (activeTab === 'users') loadUsers();
-      else loadProRequests();
+      else if (activeTab === 'requests') loadProRequests();
+      else if (activeTab === 'enterprise_requests' || activeTab === 'enterprise_companies') loadEnterpriseData(true);
     }
   }, [navigate, activeTab]);
+
+  const loadEnterpriseData = async (showSpinner = true) => {
+    try {
+      if (showSpinner) setLoading(true);
+      const [reqRes, compRes] = await Promise.all([
+        fetchWithAuth('/api/enterprise/admin/requests'),
+        fetchWithAuth('/api/enterprise/admin/companies'),
+      ]);
+      if (reqRes.ok) {
+        const reqData = await reqRes.json();
+        setEnterpriseRequests(Array.isArray(reqData) ? reqData : []);
+      }
+      if (compRes.ok) {
+        const compData = await compRes.json();
+        setEnterpriseCompanies(Array.isArray(compData) ? compData : []);
+      }
+    } catch (e) {
+      console.error('Failed to load enterprise data', e);
+    } finally {
+      if (showSpinner) setLoading(false);
+    }
+  };
 
   const loadSystemSettings = async () => {
     try {
@@ -622,24 +648,49 @@ const AdminDashboard = () => {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', borderBottom: '1px solid var(--border)', overflowX: 'auto', whiteSpace: 'nowrap' }}>
           <button 
             onClick={() => setActiveTab('users')}
-            style={{ padding: '0.5rem 1rem', background: 'none', border: 'none', borderBottom: activeTab === 'users' ? '2px solid var(--primary-main)' : 'none', color: activeTab === 'users' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'users' ? 'bold' : 'normal', cursor: 'pointer' }}
+            style={{ padding: '0.55rem 1rem', background: 'none', border: 'none', borderBottom: activeTab === 'users' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'users' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'users' ? 'bold' : 'normal', cursor: 'pointer' }}
           >
             Users
           </button>
           <button 
             onClick={() => setActiveTab('requests')}
-            style={{ padding: '0.5rem 1rem', background: 'none', border: 'none', borderBottom: activeTab === 'requests' ? '2px solid var(--primary-main)' : 'none', color: activeTab === 'requests' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'requests' ? 'bold' : 'normal', cursor: 'pointer' }}
+            style={{ padding: '0.55rem 1rem', background: 'none', border: 'none', borderBottom: activeTab === 'requests' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'requests' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'requests' ? 'bold' : 'normal', cursor: 'pointer' }}
           >
             PRO Requests {proRequests.length > 0 && <span style={{ background: '#ef4444', color: 'white', borderRadius: '50%', padding: '2px 6px', fontSize: '12px', marginLeft: '5px' }}>{proRequests.length}</span>}
+          </button>
+          <button 
+            onClick={() => setActiveTab('enterprise_requests')}
+            style={{ padding: '0.55rem 1rem', background: 'none', border: 'none', borderBottom: activeTab === 'enterprise_requests' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'enterprise_requests' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'enterprise_requests' ? 'bold' : 'normal', cursor: 'pointer' }}
+          >
+            Enterprise Requests{' '}
+            {enterpriseRequests.filter((r) => r.status === 'PENDING').length > 0 && (
+              <span style={{ background: '#f59e0b', color: 'white', borderRadius: '999px', padding: '1px 7px', fontSize: '11px', marginLeft: '4px', fontWeight: 700 }}>
+                {enterpriseRequests.filter((r) => r.status === 'PENDING').length}
+              </span>
+            )}
+          </button>
+          <button 
+            onClick={() => setActiveTab('enterprise_companies')}
+            style={{ padding: '0.55rem 1rem', background: 'none', border: 'none', borderBottom: activeTab === 'enterprise_companies' ? '2px solid var(--primary-main)' : '2px solid transparent', color: activeTab === 'enterprise_companies' ? 'var(--primary-main)' : 'var(--text-muted)', fontWeight: activeTab === 'enterprise_companies' ? 'bold' : 'normal', cursor: 'pointer' }}
+          >
+            Enterprise Companies ({enterpriseCompanies.length})
           </button>
         </div>
 
       <div className="card">
-        {loading ? (
-          <FinTrackLoader variant="section" />
+        {activeTab === 'enterprise_requests' || activeTab === 'enterprise_companies' ? (
+          <AdminEnterprisePanel
+            mode={activeTab === 'enterprise_requests' ? 'requests' : 'companies'}
+            requests={enterpriseRequests}
+            companies={enterpriseCompanies}
+            loading={loading}
+            onReload={() => loadEnterpriseData(false)}
+          />
+        ) : loading ? (
+          <div style={{ textAlign: 'center', padding: '3rem', color: 'var(--text-muted)' }}>Loading...</div>
         ) : activeTab === 'requests' ? (
           <>
             {/* Desktop View */}

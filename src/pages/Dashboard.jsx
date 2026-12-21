@@ -25,7 +25,7 @@ import Swal from 'sweetalert2';
 import { fetchWithAuth } from '../utils/api';
 import CategoryIcon from '../components/CategoryIcon';
 import AdModal from '../components/AdModal';
-import FinTrackLoader from '../components/FinTrackLoader';
+import EnterpriseInquiryPopup from '../components/EnterpriseInquiryPopup';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -297,6 +297,7 @@ const Dashboard = () => {
   return (
     <Layout searchQuery={searchQuery} setSearchQuery={setSearchQuery} showSearch={true}>
       {showAd && <AdModal ad={ad} onClose={() => setShowAd(false)} />}
+      <EnterpriseInquiryPopup />
       <div className="dashboard-header">
         <div className="header-title">
           <h1>{t('overviewTitle')}</h1>

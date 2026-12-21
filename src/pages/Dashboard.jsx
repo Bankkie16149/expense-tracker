@@ -26,6 +26,7 @@ import { fetchWithAuth } from '../utils/api';
 import CategoryIcon from '../components/CategoryIcon';
 import AdModal from '../components/AdModal';
 import EnterpriseInquiryPopup from '../components/EnterpriseInquiryPopup';
+import FinTrackLoader from '../components/FinTrackLoader';
 
 const Dashboard = () => {
   const navigate = useNavigate();

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
+import FinTrackLoader from '../components/FinTrackLoader';
 import { useLanguage } from '../contexts/LanguageContext';
 import { getCompanyAccess } from '../utils/companyFeatures';
 import { fetchWithAuth } from '../utils/api';
@@ -202,7 +203,7 @@ const Savings = () => {
   const completedGoals = goals.filter(g => g.currentAmount >= g.targetAmount);
 
   if (loading) {
-    return <Layout><div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}><Loader2 className="animate-spin" size={48} /></div></Layout>;
+    return <Layout><FinTrackLoader variant="page" /></Layout>;
   }
 
   return (

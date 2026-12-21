@@ -30,6 +30,7 @@ import NotificationSetupModal from '../components/NotificationSetupModal';
 import ProUpgradeModal from '../components/ProUpgradeModal';
 import { APP_VERSION, BUILD_TIME } from '../utils/version';
 import { useTransactions } from '../hooks/useTransactions';
+import FinTrackLoader from '../components/FinTrackLoader';
 import { Link } from 'react-router-dom';
 
 const Profile = () => {
@@ -50,7 +51,7 @@ const Profile = () => {
   const now = new Date();
   const currentMonthStr = now.getMonth().toString();
   const currentYearStr = now.getFullYear().toString();
-  const { transactions } = useTransactions(currentMonthStr, currentYearStr);
+  const { transactions, isLoading: isTxLoading } = useTransactions(currentMonthStr, currentYearStr);
 
   useEffect(() => {
     const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
@@ -316,11 +317,17 @@ const Profile = () => {
               <span className="profile-today-label">
                 {language === 'th' ? 'รายรับวันนี้' : "Today's Income"}
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <ArrowUpRight size={18} color="var(--income)" />
-                <span className="profile-today-amount">
-                  +{todayIncome.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿
-                </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minHeight: '26px' }}>
+                {isTxLoading ? (
+                  <FinTrackLoader variant="inline" size={18} color="var(--income)" />
+                ) : (
+                  <>
+                    <ArrowUpRight size={18} color="var(--income)" />
+                    <span className="profile-today-amount">
+                      +{todayIncome.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -329,11 +336,17 @@ const Profile = () => {
               <span className="profile-today-label">
                 {language === 'th' ? 'รายจ่ายวันนี้' : "Today's Expense"}
               </span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <ArrowDownRight size={18} color="var(--expense)" />
-                <span className="profile-today-amount">
-                  -{todayExpense.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿
-                </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px', minHeight: '26px' }}>
+                {isTxLoading ? (
+                  <FinTrackLoader variant="inline" size={18} color="var(--expense)" />
+                ) : (
+                  <>
+                    <ArrowDownRight size={18} color="var(--expense)" />
+                    <span className="profile-today-amount">
+                      -{todayExpense.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿
+                    </span>
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -346,9 +359,15 @@ const Profile = () => {
             <span style={{ 
               fontWeight: 700, 
               fontSize: '1.05rem', 
-              color: todayNet >= 0 ? 'var(--income)' : 'var(--expense)' 
+              color: todayNet >= 0 ? 'var(--income)' : 'var(--expense)',
+              display: 'inline-flex',
+              alignItems: 'center'
             }}>
-              {todayNet >= 0 ? `+${todayNet.toLocaleString('th-TH', { minimumFractionDigits: 2 })}` : todayNet.toLocaleString('th-TH', { minimumFractionDigits: 2 })} ฿
+              {isTxLoading ? (
+                <FinTrackLoader variant="inline" size={18} />
+              ) : (
+                `${todayNet >= 0 ? `+${todayNet.toLocaleString('th-TH', { minimumFractionDigits: 2 })}` : todayNet.toLocaleString('th-TH', { minimumFractionDigits: 2 })} ฿`
+              )}
             </span>
           </div>
         </div>

@@ -26,6 +26,7 @@ import {
   formatTravelTime
 } from '../data/transitData';
 import ProUpgradeModal from '../components/ProUpgradeModal';
+import FinTrackLoader from '../components/FinTrackLoader';
 import { useNavigate } from 'react-router-dom';
 import { fetchWithAuth } from '../utils/api';
 import { useTransactions } from '../hooks/useTransactions';
@@ -53,7 +54,7 @@ const COFFEE_BRANDS = [
 
 const AddTransaction = () => {
   const navigate = useNavigate();
-  const { forecast, transactions } = useTransactions();
+  const { forecast, transactions, isLoading: isTxLoading } = useTransactions();
   const { t, language } = useLanguage();
   const [isExpense, setIsExpense] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -1071,8 +1072,8 @@ const AddTransaction = () => {
             <div className="flex justify-between items-end mb-2">
               <div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>{t('forecastFromHistory')}</div>
-                <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--success)' }}>
-                  ฿{forecast?.predictedDailyExpense?.toLocaleString() || 0}
+                <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--success)', display: 'inline-flex', alignItems: 'center', minHeight: '2rem' }}>
+                  {isTxLoading ? <FinTrackLoader variant="inline" size={20} color="var(--success)" /> : `฿${forecast?.predictedDailyExpense?.toLocaleString() || 0}`}
                 </div>
               </div>
             </div>
@@ -1087,7 +1088,9 @@ const AddTransaction = () => {
               {t('recentCategories')}
             </h3>
             <div className="category-chips">
-              {recentCategoriesList.length > 0 ? (
+              {isTxLoading ? (
+                <FinTrackLoader variant="section" size={28} showColdStartHint={false} style={{ padding: '1.25rem 0.5rem' }} />
+              ) : recentCategoriesList.length > 0 ? (
                 recentCategoriesList.map((cat, idx) => (
                   <div 
                     key={idx} 

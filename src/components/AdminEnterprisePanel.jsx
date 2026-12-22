@@ -16,6 +16,8 @@ import {
   KeyRound,
   UserPlus,
   Loader2,
+  UploadCloud,
+  Image as ImageIcon,
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { fetchWithAuth } from '../utils/api';
@@ -52,6 +54,7 @@ const AdminEnterprisePanel = ({
     contactName: '',
     contactEmail: '',
     contactPhone: '',
+    logoUrl: '',
     isActive: true,
     featureSavings: true,
     featureCoPay: true,
@@ -82,6 +85,7 @@ const AdminEnterprisePanel = ({
       contactName: reqItem.contactName || '',
       contactEmail: reqItem.contactEmail || '',
       contactPhone: reqItem.contactPhone || '',
+      logoUrl: '',
       isActive: true,
       featureSavings: true,
       featureCoPay: true,
@@ -103,6 +107,7 @@ const AdminEnterprisePanel = ({
       contactName: '',
       contactEmail: '',
       contactPhone: '',
+      logoUrl: '',
       isActive: true,
       featureSavings: true,
       featureCoPay: true,
@@ -124,6 +129,7 @@ const AdminEnterprisePanel = ({
       contactName: comp.contactName || '',
       contactEmail: comp.contactEmail || '',
       contactPhone: comp.contactPhone || '',
+      logoUrl: comp.logoUrl || '',
       isActive: comp.isActive !== false,
       featureSavings: Boolean(comp.featureSavings),
       featureCoPay: Boolean(comp.featureCoPay),
@@ -135,6 +141,51 @@ const AdminEnterprisePanel = ({
       adminPassword: '',
     });
     setCompanyModal({ type: 'edit', company: comp });
+  };
+
+  const handleLogoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      Swal.fire({ icon: 'warning', title: 'รองรับเฉพาะไฟล์รูปภาพเท่านั้น' });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      if (file.type === 'image/svg+xml') {
+        setCompanyForm((prev) => ({ ...prev, logoUrl: dataUrl }));
+        return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        const MAX_DIM = 320;
+        let { width, height } = img;
+        if (width > MAX_DIM || height > MAX_DIM) {
+          if (width >= height) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          } else {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL('image/png');
+        setCompanyForm((prev) => ({ ...prev, logoUrl: compressed }));
+      };
+      img.onerror = () => {
+        setCompanyForm((prev) => ({ ...prev, logoUrl: dataUrl }));
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   const handleSaveCompany = async (e) => {
@@ -477,13 +528,47 @@ const AdminEnterprisePanel = ({
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px' }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <Building2 size={16} color="var(--primary-main)" style={{ flexShrink: 0 }} />
-                        <strong style={{ fontSize: '1rem', color: 'var(--text-main)' }}>{c.name}</strong>
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '3px' }}>
-                        {c.address}
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', minWidth: 0 }}>
+                      {c.logoUrl ? (
+                        <img
+                          src={c.logoUrl}
+                          alt={c.name}
+                          style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '10px',
+                            objectFit: 'contain',
+                            background: '#ffffff',
+                            border: '1px solid var(--border)',
+                            padding: '3px',
+                            flexShrink: 0,
+                          }}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div
+                          style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '10px',
+                            background: 'var(--bg-card)',
+                            border: '1px solid var(--border)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          <Building2 size={18} color="var(--primary-main)" />
+                        </div>
+                      )}
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ fontSize: '1rem', color: 'var(--text-main)', display: 'block' }}>{c.name}</strong>
+                        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                          {c.address}
+                        </div>
                       </div>
                     </div>
                     <span
@@ -656,6 +741,88 @@ const AdminEnterprisePanel = ({
                     value={companyForm.address}
                     onChange={(e) => setCompanyForm({ ...companyForm, address: e.target.value })}
                   />
+                </div>
+
+                {/* Company Logo Upload / URL */}
+                <div style={{ border: '1px solid var(--border)', borderRadius: '12px', padding: '12px', background: 'var(--bg-body)' }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.86rem', marginBottom: '10px', color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <ImageIcon size={15} color="var(--primary-main)" />
+                    <span>โลโก้บริษัท (แสดงข้างชื่อบริษัทและที่อยู่)</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div
+                      style={{
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '12px',
+                        border: '1px solid var(--border)',
+                        background: '#ffffff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        padding: '4px',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {companyForm.logoUrl ? (
+                        <img
+                          src={companyForm.logoUrl}
+                          alt="Company Logo Preview"
+                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <Building2 size={24} color="#94a3b8" />
+                      )}
+                    </div>
+
+                    <div style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <label
+                          className="btn btn-outline"
+                          style={{
+                            padding: '6px 12px',
+                            fontSize: '0.8rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            cursor: 'pointer',
+                            margin: 0,
+                          }}
+                        >
+                          <UploadCloud size={15} />
+                          <span>อัปโหลดรูปโลโก้</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                            onChange={handleLogoFileChange}
+                            style={{ display: 'none' }}
+                          />
+                        </label>
+                        {companyForm.logoUrl && (
+                          <button
+                            type="button"
+                            className="btn btn-outline"
+                            style={{ padding: '6px 10px', fontSize: '0.78rem', color: 'var(--danger)', borderColor: 'rgba(239,68,68,0.35)' }}
+                            onClick={() => setCompanyForm({ ...companyForm, logoUrl: '' })}
+                          >
+                            ลบรูป
+                          </button>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        className="form-control"
+                        placeholder="หรือวางลิงก์ URL โลโก้ (https://...)"
+                        value={companyForm.logoUrl?.startsWith('data:') ? '' : (companyForm.logoUrl || '')}
+                        onChange={(e) => setCompanyForm({ ...companyForm, logoUrl: e.target.value })}
+                        style={{ fontSize: '0.82rem' }}
+                      />
+                    </div>
+                  </div>
                 </div>
 
                 {/* Feature Toggles */}

@@ -75,6 +75,7 @@ const CompanyDashboard = () => {
   const [showThemePanel, setShowThemePanel] = useState(false);
   const [themeColor, setThemeColor] = useState('#003366');
   const [savingTheme, setSavingTheme] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   const buildDateQuery = useCallback(() => {
     const params = new URLSearchParams();
@@ -116,6 +117,7 @@ const CompanyDashboard = () => {
         throw new Error(data.error || 'Failed to load company overview');
       }
       setOverview(data);
+      setLogoError(false);
       if (data?.company?.themeColor) {
         setThemeColor(data.company.themeColor);
       }
@@ -336,15 +338,42 @@ const CompanyDashboard = () => {
   return (
     <Layout>
       <div className="dashboard-header" style={{ flexWrap: 'wrap', gap: '1rem' }}>
-        <div className="header-title">
-          <h1>{company?.name || (isThai ? 'แดชบอร์ดองค์กร' : 'Company Portal')}</h1>
-          <p>
-            {company?.address
-              ? company.address
-              : isThai
-              ? 'ภาพรวมรายรับ-รายจ่ายทั้งบริษัท และจัดการพนักงานในองค์กรของคุณ'
-              : 'Company-wide financial overview & employee management'}
-          </p>
+        <div className="header-title" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '14px' }}>
+          {company?.logoUrl && !logoError && (
+            <div
+              style={{
+                width: '54px',
+                height: '54px',
+                borderRadius: '12px',
+                background: '#ffffff',
+                border: '1px solid var(--border)',
+                padding: '5px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                boxShadow: 'var(--shadow-sm)',
+                overflow: 'hidden',
+              }}
+            >
+              <img
+                src={company.logoUrl}
+                alt={company.name || 'Company Logo'}
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                onError={() => setLogoError(true)}
+              />
+            </div>
+          )}
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ margin: 0 }}>{company?.name || (isThai ? 'แดชบอร์ดองค์กร' : 'Company Portal')}</h1>
+            <p style={{ margin: '4px 0 0' }}>
+              {company?.address
+                ? company.address
+                : isThai
+                ? 'ภาพรวมรายรับ-รายจ่ายทั้งบริษัท และจัดการพนักงานในองค์กรของคุณ'
+                : 'Company-wide financial overview & employee management'}
+            </p>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>

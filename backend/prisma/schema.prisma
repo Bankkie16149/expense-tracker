@@ -207,6 +207,7 @@ model Company {
   contactName     String?
   contactEmail    String?
   contactPhone    String?
+  logoUrl         String?  @db.Text
   themeColor      String   @default("#003366")
   isActive        Boolean  @default(true)
   featureSavings  Boolean  @default(true)

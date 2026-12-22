@@ -8,6 +8,17 @@ const sanitizeUsername = (raw) => {
   return trimmed.length > 0 ? trimmed : null;
 };
 
+const sanitizeLogoUrl = (raw) => {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  // Allow https://, http://, or base64 data:image/* only (block javascript: / unsafe schemes)
+  if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|gif|svg\+xml);base64,)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
+};
+
 const enterpriseController = {
   // =========================================================================
   // PUBLIC / USER: Submit Enterprise Inquiry Request
@@ -112,6 +123,7 @@ const enterpriseController = {
         contactName,
         contactEmail,
         contactPhone,
+        logoUrl,
         featureSavings = true,
         featureCoPay = true,
         featureTransit = true,
@@ -153,6 +165,7 @@ const enterpriseController = {
             contactName: contactName ? contactName.trim() : null,
             contactEmail: contactEmail ? contactEmail.trim() : cleanEmail,
             contactPhone: contactPhone ? String(contactPhone).trim() : null,
+            logoUrl: sanitizeLogoUrl(logoUrl),
             isActive: true,
             featureSavings: Boolean(featureSavings),
             featureCoPay: Boolean(featureCoPay),
@@ -241,6 +254,8 @@ const enterpriseController = {
           contactName: c.contactName,
           contactEmail: c.contactEmail,
           contactPhone: c.contactPhone,
+          logoUrl: c.logoUrl || null,
+          themeColor: c.themeColor || '#003366',
           isActive: c.isActive,
           featureSavings: c.featureSavings,
           featureCoPay: c.featureCoPay,
@@ -269,6 +284,7 @@ const enterpriseController = {
         contactName,
         contactEmail,
         contactPhone,
+        logoUrl,
         featureSavings = true,
         featureCoPay = true,
         featureTransit = true,
@@ -309,6 +325,7 @@ const enterpriseController = {
             contactName: contactName ? contactName.trim() : null,
             contactEmail: contactEmail ? contactEmail.trim() : cleanEmail,
             contactPhone: contactPhone ? String(contactPhone).trim() : null,
+            logoUrl: sanitizeLogoUrl(logoUrl),
             isActive: true,
             featureSavings: Boolean(featureSavings),
             featureCoPay: Boolean(featureCoPay),
@@ -362,6 +379,7 @@ const enterpriseController = {
         contactName,
         contactEmail,
         contactPhone,
+        logoUrl,
         isActive,
         featureSavings,
         featureCoPay,
@@ -376,6 +394,7 @@ const enterpriseController = {
       if (contactName !== undefined) data.contactName = contactName ? String(contactName).trim() : null;
       if (contactEmail !== undefined) data.contactEmail = contactEmail ? String(contactEmail).trim() : null;
       if (contactPhone !== undefined) data.contactPhone = contactPhone ? String(contactPhone).trim() : null;
+      if (logoUrl !== undefined) data.logoUrl = sanitizeLogoUrl(logoUrl);
       if (isActive !== undefined) data.isActive = Boolean(isActive);
       if (featureSavings !== undefined) data.featureSavings = Boolean(featureSavings);
       if (featureCoPay !== undefined) data.featureCoPay = Boolean(featureCoPay);

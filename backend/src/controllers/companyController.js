@@ -117,6 +117,7 @@ const companyController = {
           name: company.name,
           address: company.address,
           maxEmployees: company.maxEmployees,
+          logoUrl: company.logoUrl || null,
           themeColor: company.themeColor || '#003366',
           isActive: company.isActive,
           features: {

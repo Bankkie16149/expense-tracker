@@ -18,6 +18,7 @@ const formatUser = (u) => {
         name: u.company.name,
         address: u.company.address,
         maxEmployees: u.company.maxEmployees,
+        logoUrl: u.company.logoUrl || null,
         themeColor: u.company.themeColor || '#003366',
         isActive: u.company.isActive,
         features: {

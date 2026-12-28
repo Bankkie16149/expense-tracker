@@ -17,7 +17,8 @@ import {
   Sparkles,
   Clock,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  RefreshCw
 } from 'lucide-react';
 import {
   TRANSIT_OPERATORS,
@@ -74,6 +75,7 @@ const AddTransaction = () => {
   const [transitToCode, setTransitToCode] = useState('');
   const [isPeakHour, setIsPeakHour] = useState(() => isCurrentPeakHour());
   const [expandedTransitLegs, setExpandedTransitLegs] = useState({});
+  const [transitCalculatedAt, setTransitCalculatedAt] = useState(() => new Date());
   const [showProModal, setShowProModal] = useState(false);
   const [transitNetwork, setTransitNetwork] = useState(() => {
     try {
@@ -214,7 +216,17 @@ const AddTransaction = () => {
 
   useEffect(() => {
     setExpandedTransitLegs({});
+    if (transitFromLineId && transitFromCode && transitToLineId && transitToCode) {
+      setTransitCalculatedAt(new Date());
+    }
   }, [transitFromLineId, transitFromCode, transitToLineId, transitToCode]);
+
+  const formatClockTime = (dateObj, lang = 'th') => {
+    if (!dateObj || isNaN(dateObj.getTime())) return '--:--';
+    const hh = String(dateObj.getHours()).padStart(2, '0');
+    const mm = String(dateObj.getMinutes()).padStart(2, '0');
+    return lang === 'th' ? `${hh}:${mm} น.` : `${hh}:${mm}`;
+  };
 
   const applyTransitRoute = (fLineId, fCode, tLineId, tCode) => {
     if (!fLineId || !fCode || !tLineId || !tCode) return;
@@ -1058,6 +1070,46 @@ const AddTransaction = () => {
                       })}
                     </div>
 
+                    {(() => {
+                      const departAt = transitCalculatedAt || new Date();
+                      const arriveAt = new Date(departAt.getTime() + (transitRouteResult.estimatedMinutes || 0) * 60000);
+                      const isNextDay =
+                        arriveAt.getDate() !== departAt.getDate() ||
+                        arriveAt.getMonth() !== departAt.getMonth() ||
+                        arriveAt.getFullYear() !== departAt.getFullYear();
+                      return (
+                        <div className="transit-eta-bar">
+                          <div className="transit-eta-times">
+                            <span>
+                              {language === 'th' ? 'ออกเดินทาง' : 'Depart'}{' '}
+                              <strong>{formatClockTime(departAt, language)}</strong>
+                            </span>
+                            <span style={{ color: 'var(--text-muted)' }}>→</span>
+                            <span>
+                              {language === 'th' ? 'ถึงประมาณ' : 'Est. arrival'}{' '}
+                              <strong style={{ color: 'var(--primary-main)' }}>
+                                {formatClockTime(arriveAt, language)}
+                              </strong>
+                              {isNextDay && (
+                                <span style={{ marginLeft: '4px', fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                                  ({language === 'th' ? '+1 วัน' : '+1d'})
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            className="transit-eta-refresh-btn"
+                            onClick={() => setTransitCalculatedAt(new Date())}
+                            title={language === 'th' ? 'อัปเดตเป็นเวลาปัจจุบัน' : 'Refresh to current time'}
+                            aria-label={language === 'th' ? 'อัปเดตเป็นเวลาปัจจุบัน' : 'Refresh time'}
+                          >
+                            <RefreshCw size={13} />
+                          </button>
+                        </div>
+                      );
+                    })()}
+
                     <div className="transit-summary-bar">
                       <div className="transit-summary-info" style={{ flexWrap: 'wrap' }}>
                         <span>
@@ -1393,6 +1445,46 @@ const AddTransaction = () => {
         .transit-peak-toggle:hover {
           border-color: var(--accent);
           color: var(--primary-main);
+        }
+        .transit-eta-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          padding: 0.5rem 0.75rem;
+          border-radius: 10px;
+          background: var(--bg-body);
+          border: 1px solid var(--border);
+          font-size: 0.8rem;
+          color: var(--text-muted);
+        }
+        .transit-eta-times {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+        .transit-eta-times strong {
+          color: var(--text-main);
+          font-weight: 700;
+        }
+        .transit-eta-refresh-btn {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 26px;
+          height: 26px;
+          border-radius: 50%;
+          border: 1px solid var(--border);
+          background: var(--bg-card);
+          color: var(--text-muted);
+          cursor: pointer;
+          flex-shrink: 0;
+          transition: all 0.15s ease;
+        }
+        .transit-eta-refresh-btn:hover {
+          color: var(--primary-main);
+          border-color: var(--primary-main);
         }
         .transit-route-card {
           display: flex;

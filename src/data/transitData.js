@@ -562,6 +562,7 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
         fromStation: st,
         toStation: st,
         stops: 0,
+        stations: [st],
         transferAfter: null,
       }],
       billingSegments: [{
@@ -705,11 +706,13 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
           fromStation: fromInfo.station,
           toStation: toInfo.station,
           stops: 1,
+          stations: [fromInfo.station, toInfo.station],
           transferAfter: null,
         };
       } else {
         currentLeg.toStation = toInfo.station;
         currentLeg.stops += 1;
+        currentLeg.stations.push(toInfo.station);
       }
 
       // Check if the next step stays on the same line but requires an intra-line platform transfer (BL01 / PK10)
@@ -756,6 +759,7 @@ export function findTransitRoute(linesByOperator, interchanges, fareRules, fromL
         fromStation: stationLookup.get(startKey).station,
         toStation: stationLookup.get(endKey).station,
         stops: 0,
+        stations: [stationLookup.get(startKey).station, stationLookup.get(endKey).station],
         transferAfter: null,
       }],
       billingSegments: [{

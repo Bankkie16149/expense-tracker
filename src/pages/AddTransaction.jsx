@@ -15,7 +15,9 @@ import {
   Route,
   Lock,
   Sparkles,
-  Clock
+  Clock,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import {
   TRANSIT_OPERATORS,
@@ -71,6 +73,7 @@ const AddTransaction = () => {
   const [transitToLineId, setTransitToLineId] = useState('');
   const [transitToCode, setTransitToCode] = useState('');
   const [isPeakHour, setIsPeakHour] = useState(() => isCurrentPeakHour());
+  const [expandedTransitLegs, setExpandedTransitLegs] = useState({});
   const [showProModal, setShowProModal] = useState(false);
   const [transitNetwork, setTransitNetwork] = useState(() => {
     try {
@@ -208,6 +211,10 @@ const AddTransaction = () => {
         coPaySettings.transitFareMode
       )
     : null;
+
+  useEffect(() => {
+    setExpandedTransitLegs({});
+  }, [transitFromLineId, transitFromCode, transitToLineId, transitToCode]);
 
   const applyTransitRoute = (fLineId, fCode, tLineId, tCode) => {
     if (!fLineId || !fCode || !tLineId || !tCode) return;
@@ -913,30 +920,94 @@ const AddTransaction = () => {
                     </div>
 
                     <div className="transit-route-legs">
-                      {transitRouteResult.legs.map((leg, idx) => (
+                      {transitRouteResult.legs.map((leg, idx) => {
+                        const legStations = Array.isArray(leg.stations) ? leg.stations : [];
+                        const isExpanded = Boolean(expandedTransitLegs[idx]);
+                        const canExpand = legStations.length > 1;
+                        return (
                         <React.Fragment key={`leg-${idx}`}>
-                          <div className="transit-leg-item">
-                            <span
-                              style={{
-                                width: '10px',
-                                height: '10px',
-                                borderRadius: '50%',
-                                background: leg.line.color,
-                                flexShrink: 0,
-                                marginTop: '5px'
-                              }}
-                            />
-                            <div style={{ minWidth: 0, flex: 1 }}>
-                              <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)' }}>
-                                {leg.line.operator} {leg.line.shortTh}
-                                <span style={{ color: 'var(--text-muted)', fontWeight: 500, marginLeft: '6px' }}>
-                                  ({leg.stops} {language === 'th' ? 'สถานี' : 'stops'} • {formatTravelTime(leg.rideMinutes, language)})
-                                </span>
-                              </div>
-                              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                                {leg.fromStation.name} ({leg.fromStation.code}) → {leg.toStation.name} ({leg.toStation.code})
+                          <div className="transit-leg-item" style={{ flexDirection: 'column', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', width: '100%' }}>
+                              <span
+                                style={{
+                                  width: '10px',
+                                  height: '10px',
+                                  borderRadius: '50%',
+                                  background: leg.line.color,
+                                  flexShrink: 0,
+                                  marginTop: '5px'
+                                }}
+                              />
+                              <div style={{ minWidth: 0, flex: 1 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                                  <div style={{ fontWeight: 600, fontSize: '0.84rem', color: 'var(--text-main)' }}>
+                                    {leg.line.operator} {leg.line.shortTh}
+                                    <span style={{ color: 'var(--text-muted)', fontWeight: 500, marginLeft: '6px' }}>
+                                      ({leg.stops} {language === 'th' ? 'สถานี' : 'stops'} • {formatTravelTime(leg.rideMinutes, language)})
+                                    </span>
+                                  </div>
+                                  {canExpand && (
+                                    <button
+                                      type="button"
+                                      className="transit-stations-toggle-btn"
+                                      onClick={() =>
+                                        setExpandedTransitLegs((prev) => ({
+                                          ...prev,
+                                          [idx]: !prev[idx],
+                                        }))
+                                      }
+                                    >
+                                      <span>
+                                        {isExpanded
+                                          ? (language === 'th' ? 'ซ่อนสถานี' : 'Hide stops')
+                                          : (language === 'th'
+                                              ? `ดูสถานีที่ผ่าน (${legStations.length} สถานี)`
+                                              : `View stops (${legStations.length})`)}
+                                      </span>
+                                      {isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                                    </button>
+                                  )}
+                                </div>
+                                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                  {leg.fromStation.name} ({leg.fromStation.code}) → {leg.toStation.name} ({leg.toStation.code})
+                                </div>
                               </div>
                             </div>
+
+                            {canExpand && isExpanded && (
+                              <div
+                                className="transit-station-timeline"
+                                style={{ '--transit-line-color': leg.line.color }}
+                              >
+                                {legStations.map((st, sIdx) => {
+                                  const isFirst = sIdx === 0;
+                                  const isLast = sIdx === legStations.length - 1;
+                                  const isEndpoint = isFirst || isLast;
+                                  return (
+                                    <div key={`${leg.line.id}-${st.code}-${sIdx}`} className="transit-timeline-stop">
+                                      <span
+                                        className={`transit-timeline-dot ${isEndpoint ? 'endpoint' : 'mid'}`}
+                                        aria-hidden="true"
+                                      />
+                                      <span className="transit-timeline-code">{st.code}</span>
+                                      <span className={`transit-timeline-name ${isEndpoint ? 'endpoint' : ''}`}>
+                                        {st.name}
+                                      </span>
+                                      {isFirst && idx === 0 && (
+                                        <span className="transit-timeline-tag">
+                                          {language === 'th' ? 'ต้นทาง' : 'Origin'}
+                                        </span>
+                                      )}
+                                      {isLast && idx === transitRouteResult.legs.length - 1 && (
+                                        <span className="transit-timeline-tag">
+                                          {language === 'th' ? 'ปลายทาง' : 'Destination'}
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
 
                           {leg.transferAfter && (
@@ -983,7 +1054,8 @@ const AddTransaction = () => {
                             </div>
                           )}
                         </React.Fragment>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     <div className="transit-summary-bar">
@@ -1342,6 +1414,95 @@ const AddTransaction = () => {
           border-radius: 10px;
           background: var(--bg-body);
           border: 1px solid var(--border);
+        }
+        .transit-stations-toggle-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          padding: 3px 9px;
+          border-radius: 999px;
+          border: 1px solid var(--border);
+          background: var(--bg-card);
+          color: var(--primary-main);
+          font-size: 0.72rem;
+          font-weight: 600;
+          font-family: inherit;
+          cursor: pointer;
+          transition: all 0.15s ease;
+          white-space: nowrap;
+        }
+        .transit-stations-toggle-btn:hover {
+          border-color: var(--primary-main);
+          background: var(--bg-hover);
+        }
+        .transit-station-timeline {
+          position: relative;
+          margin: 2px 0 2px 4px;
+          padding: 6px 0 4px 18px;
+          border-left: 2px solid var(--transit-line-color, var(--primary-main));
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          width: 100%;
+          box-sizing: border-box;
+        }
+        .transit-timeline-stop {
+          position: relative;
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 6px;
+          line-height: 1.35;
+        }
+        .transit-timeline-dot {
+          position: absolute;
+          left: -24px;
+          top: 50%;
+          transform: translateY(-50%);
+          border-radius: 50%;
+          box-sizing: border-box;
+        }
+        .transit-timeline-dot.endpoint {
+          width: 10px;
+          height: 10px;
+          left: -24px;
+          background: var(--transit-line-color, var(--primary-main));
+          border: 2px solid var(--bg-card);
+          box-shadow: 0 0 0 1.5px var(--transit-line-color, var(--primary-main));
+        }
+        .transit-timeline-dot.mid {
+          width: 8px;
+          height: 8px;
+          left: -23px;
+          background: var(--bg-card);
+          border: 2px solid var(--transit-line-color, var(--primary-main));
+        }
+        .transit-timeline-code {
+          font-size: 0.7rem;
+          font-weight: 700;
+          padding: 1px 6px;
+          border-radius: 5px;
+          background: var(--bg-card);
+          border: 1px solid var(--border);
+          color: var(--text-muted);
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          flex-shrink: 0;
+        }
+        .transit-timeline-name {
+          font-size: 0.78rem;
+          color: var(--text-muted);
+        }
+        .transit-timeline-name.endpoint {
+          font-weight: 600;
+          color: var(--text-main);
+        }
+        .transit-timeline-tag {
+          font-size: 0.68rem;
+          font-weight: 600;
+          padding: 1px 6px;
+          border-radius: 999px;
+          background: rgba(0, 51, 102, 0.08);
+          color: var(--primary-main);
         }
         .transit-transfer-pill {
           margin-left: 14px;
